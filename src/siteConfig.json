@@ -12,18 +12,18 @@
   "journeyImage": "/images/varanasi.svg",
   "packages": [
     {
-      "name": "Kashi Darshan",
-      "duration": "2 Nights / 3 Days",
-      "location": "Varanasi",
+      "name": "All Kashi explore",
+      "duration": "1 Night / 2 Days",
+      "location": "Cantonment, Varanasi",
       "price": "₹7,999",
       "description": "A focused pilgrimage covering Kashi temples, the ghats and Ganga Aarti.",
       "image": "/images/varanasi.svg"
     },
     {
       "name": "Kashi & Ayodhya",
-      "duration": "3 Nights / 4 Days",
+      "duration": "2 Nights / 4 Days",
       "location": "Varanasi + Ayodhya",
-      "price": "₹12,499",
+      "price": "₹15,499",
       "description": "Explore the sacred ghats of Kashi and the divine landmarks of Ayodhya.",
       "image": "/images/ayodhya.svg"
     },
@@ -31,9 +31,17 @@
       "name": "Complete Divine Circuit",
       "duration": "5 Nights / 6 Days",
       "location": "Kashi + Prayagraj + Ayodhya",
-      "price": "₹18,999",
+      "price": "₹25,999",
       "description": "A complete spiritual journey across Kashi, Prayagraj and Ayodhya.",
       "image": "/images/prayagraj.svg"
+    },
+    {
+      "name": "Kashi Explore with Guide",
+      "duration": "1 Day",
+      "location": "Varanasi",
+      "price": "₹4,999",
+      "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
+      "image": "/images/varanasi.svg"
     }
   ],
   "videos": [
