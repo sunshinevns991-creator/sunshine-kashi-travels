@@ -1,16 +1,15 @@
-# React + Vite
+# Sunshine Kashi Travels
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Website
 
-Currently, two official plugins are available:
+https://sunshinevns991-creator.github.io/sunshine-kashi-travels/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Simple website editor
 
-## React Compiler
+Open the **Website settings** link in the site footer, or go directly to:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+https://sunshinevns991-creator.github.io/sunshine-kashi-travels/admin.html
 
-## Expanding the Oxlint configuration
+The first connection requires a GitHub fine-grained personal access token restricted to this repository, with **Contents: Read and write** permission. The editor keeps the token in memory for that browser tab only; it does not save it. Never share the token. Once connected, edit the business details, packages, prices, descriptions, photos and YouTube IDs, then press **Publish**. GitHub Actions rebuilds the public website automatically.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Photos selected in the editor must be image files no larger than 1.5 MB.

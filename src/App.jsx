@@ -12,11 +12,16 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { siteConfig } from './siteConfig'
+import siteConfig from './siteConfig.json'
 
 const WHATSAPP_NUMBER = siteConfig.whatsappNumber
 const packages = siteConfig.packages
 const videos = siteConfig.videos
+
+function publicImage(path) {
+  if (/^(https?:|data:|blob:)/i.test(path)) return path
+  return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+}
 
 function whatsappLink(message = siteConfig.whatsappDefaultMessage) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
@@ -92,7 +97,7 @@ function App() {
       <main>
         <section className="relative flex min-h-[760px] items-center bg-maroon">
           <img
-            src={siteConfig.heroImage}
+            src={publicImage(siteConfig.heroImage)}
             alt="Boats along the ghats of Varanasi"
             className="absolute inset-0 h-full w-full object-cover"
           />
@@ -160,7 +165,7 @@ function App() {
                 <article key={item.name} className="group overflow-hidden rounded-sm bg-white shadow-[0_12px_40px_rgba(90,31,31,0.08)]">
                   <div className="relative h-64 overflow-hidden">
                     <img
-                      src={item.image}
+                      src={publicImage(item.image)}
                       alt={item.name}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
@@ -200,12 +205,12 @@ function App() {
           <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-2 lg:px-8">
             <div className="grid grid-cols-2 gap-4">
               <img
-                src={siteConfig.templeImage}
+                src={publicImage(siteConfig.templeImage)}
                 alt="Indian temple architecture"
                 className="h-72 w-full object-cover"
               />
               <img
-                src={siteConfig.journeyImage}
+                src={publicImage(siteConfig.journeyImage)}
                 alt="Varanasi evening atmosphere"
                 className="mt-10 h-72 w-full object-cover"
               />
@@ -251,7 +256,7 @@ function App() {
                     {video.videoId.startsWith('YOUR_VIDEO_ID') ? (
                       <>
                         <img
-                          src="/images/varanasi.svg"
+                          src={publicImage('/images/varanasi.svg')}
                           alt={video.title}
                           className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                         />
@@ -329,6 +334,7 @@ function App() {
               <a className="block hover:text-saffron" href="#packages">Packages</a>
               <a className="block hover:text-saffron" href="#why-us">Why Us</a>
               <a className="block hover:text-saffron" href="#journeys">Journeys</a>
+              <a className="block hover:text-saffron" href={`${import.meta.env.BASE_URL}admin.html`}>Website settings</a>
             </div>
           </div>
           <div>
