@@ -12,38 +12,11 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { siteConfig } from './siteConfig'
 
-const WHATSAPP_NUMBER = '918543072031'
-
-const packages = [
-  {
-    name: 'Kashi Darshan',
-    duration: '2 Nights / 3 Days',
-    location: 'Varanasi',
-    price: '₹7,999',
-    image: '/images/varanasi.svg',
-  },
-  {
-    name: 'Kashi & Ayodhya',
-    duration: '3 Nights / 4 Days',
-    location: 'Varanasi + Ayodhya',
-    price: '₹12,499',
-    image: '/images/ayodhya.svg',
-  },
-  {
-    name: 'Complete Divine Circuit',
-    duration: '5 Nights / 6 Days',
-    location: 'Kashi + Prayagraj + Ayodhya',
-    price: '₹18,999',
-    image: '/images/prayagraj.svg',
-  },
-]
-
-const videos = [
-  { title: 'Kashi Ganga Aarti at Sunrise', videoId: 'YOUR_VIDEO_ID_1' },
-  { title: 'A Complete Ayodhya Darshan', videoId: 'YOUR_VIDEO_ID_2' },
-  { title: 'Traveller Stories from Varanasi', videoId: 'YOUR_VIDEO_ID_3' },
-]
+const WHATSAPP_NUMBER = siteConfig.whatsappNumber
+const packages = siteConfig.packages
+const videos = siteConfig.videos
 
 function whatsappLink(message = 'Namaste! I want to know more about your Kashi tour packages.') {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
@@ -119,7 +92,7 @@ function App() {
       <main>
         <section className="relative flex min-h-[760px] items-center bg-maroon">
           <img
-            src="/images/varanasi.svg"
+            src={siteConfig.heroImage}
             alt="Boats along the ghats of Varanasi"
             className="absolute inset-0 h-full w-full object-cover"
           />
@@ -224,12 +197,12 @@ function App() {
           <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-2 lg:px-8">
             <div className="grid grid-cols-2 gap-4">
               <img
-                src="/images/temple.svg"
+                src={siteConfig.templeImage}
                 alt="Indian temple architecture"
                 className="h-72 w-full object-cover"
               />
               <img
-                src="/images/varanasi.svg"
+                src={siteConfig.journeyImage}
                 alt="Varanasi evening atmosphere"
                 className="mt-10 h-72 w-full object-cover"
               />
@@ -359,8 +332,8 @@ function App() {
             <h3 className="text-sm font-bold text-saffron">Contact</h3>
             <div className="mt-4 space-y-3 text-sm text-white/70">
               <a className="block hover:text-saffron" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a>
-              <a className="block hover:text-saffron" href="#" aria-label="Instagram">Instagram</a>
-              <a className="block hover:text-saffron" href="#" aria-label="YouTube">YouTube</a>
+              <a className="block hover:text-saffron" href={siteConfig.instagramUrl || '#'} target="_blank" rel="noreferrer" aria-label="Instagram">Instagram</a>
+              <a className="block hover:text-saffron" href={siteConfig.youtubeUrl || '#'} target="_blank" rel="noreferrer" aria-label="YouTube">YouTube</a>
             </div>
           </div>
         </div>
