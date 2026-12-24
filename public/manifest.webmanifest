@@ -1,0 +1,19 @@
+{
+  "name": "Sunshine Kashi Travels",
+  "short_name": "Sunshine Kashi",
+  "description": "Sacred journeys to Kashi, Ayodhya and Prayagraj",
+  "start_url": "/sunshine-kashi-travels/",
+  "scope": "/sunshine-kashi-travels/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFF7E8",
+  "theme_color": "#5A1F1F",
+  "icons": [
+    {
+      "src": "/sunshine-kashi-travels/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

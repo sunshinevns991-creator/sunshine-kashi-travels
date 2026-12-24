@@ -8,3 +8,9 @@ createRoot(document.getElementById('root')).render(
     <Admin />
   </StrictMode>,
 )
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sunshine-kashi-travels/sw.js').catch(() => {})
+  })
+}
