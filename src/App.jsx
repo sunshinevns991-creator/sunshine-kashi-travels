@@ -18,7 +18,7 @@ const WHATSAPP_NUMBER = siteConfig.whatsappNumber
 const packages = siteConfig.packages
 const videos = siteConfig.videos
 
-function whatsappLink(message = 'Namaste! I want to know more about your Kashi tour packages.') {
+function whatsappLink(message = siteConfig.whatsappDefaultMessage) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
@@ -41,8 +41,8 @@ function App() {
               SK
             </div>
             <div>
-              <div className="font-serif text-xl font-bold leading-none">Sunshine</div>
-              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-saffron">Kashi Travels</div>
+              <div className="font-serif text-xl font-bold leading-none">{siteConfig.businessName}</div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-saffron">Sacred Journeys</div>
             </div>
           </a>
 
@@ -103,11 +103,11 @@ function App() {
                 <span className="h-px w-10 bg-saffron" /> A journey beyond travel
               </p>
               <h1 className="font-serif text-5xl font-bold leading-[1.05] text-white sm:text-6xl lg:text-[78px]">
-                Where every path <br />
-                leads to <span className="text-saffron">divinity.</span>
+                {siteConfig.heroTitleLine1} <br />
+                leads to <span className="text-saffron">{siteConfig.heroTitleHighlight}</span>
               </h1>
               <p className="mt-7 max-w-xl text-lg leading-8 text-white/85">
-                Thoughtfully crafted journeys to Kashi, Ayodhya and Prayagraj — with warm hospitality, local wisdom and complete peace of mind.
+                {siteConfig.heroSubtitle}
               </p>
               <div className="mt-9 flex flex-wrap gap-4">
                 <a
@@ -171,6 +171,9 @@ function App() {
                   <div className="p-6">
                     <p className="text-xs font-bold uppercase tracking-wider text-saffron">{item.location}</p>
                     <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">{item.name}</h3>
+                    {item.description && (
+                      <p className="mt-3 text-sm leading-6 text-stone-600">{item.description}</p>
+                    )}
                     <div className="mt-6 flex items-end justify-between border-t border-stone-100 pt-5">
                       <div>
                         <span className="text-xs text-stone-500">Starting from</span>
@@ -315,7 +318,7 @@ function App() {
       <footer className="bg-[#321313] text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4 lg:px-8">
           <div className="md:col-span-2">
-            <div className="font-serif text-2xl font-bold">Sunshine Kashi Travels</div>
+            <div className="font-serif text-2xl font-bold">{siteConfig.businessName}</div>
             <p className="mt-4 max-w-sm text-sm leading-7 text-white/60">
               Creating meaningful journeys across India’s most sacred destinations.
             </p>
@@ -338,7 +341,7 @@ function App() {
           </div>
         </div>
         <div className="border-t border-white/10 py-5 text-center text-xs text-white/40">
-          © {new Date().getFullYear()} Sunshine Kashi Travels. All rights reserved.
+          © {new Date().getFullYear()} {siteConfig.businessName}. All rights reserved.
         </div>
       </footer>
     </div>

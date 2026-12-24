@@ -1,7 +1,13 @@
 export const siteConfig = {
+  businessName: 'Sunshine Kashi Travels',
   whatsappNumber: '918543072031',
+  whatsappDefaultMessage: 'Namaste! I want to know more about your Kashi tour packages.',
   instagramUrl: '',
   youtubeUrl: '',
+  heroTitleLine1: 'Where every path',
+  heroTitleHighlight: 'divinity.',
+  heroSubtitle:
+    'Thoughtfully crafted journeys to Kashi, Ayodhya and Prayagraj - with warm hospitality, local wisdom and complete peace of mind.',
   heroImage: '/images/varanasi.svg',
   templeImage: '/images/temple.svg',
   journeyImage: '/images/varanasi.svg',
@@ -11,6 +17,7 @@ export const siteConfig = {
       duration: '2 Nights / 3 Days',
       location: 'Varanasi',
       price: '₹7,999',
+      description: 'A focused pilgrimage covering Kashi temples, the ghats and Ganga Aarti.',
       image: '/images/varanasi.svg',
     },
     {
@@ -18,6 +25,7 @@ export const siteConfig = {
       duration: '3 Nights / 4 Days',
       location: 'Varanasi + Ayodhya',
       price: '₹12,499',
+      description: 'Explore the sacred ghats of Kashi and the divine landmarks of Ayodhya.',
       image: '/images/ayodhya.svg',
     },
     {
@@ -25,6 +33,7 @@ export const siteConfig = {
       duration: '5 Nights / 6 Days',
       location: 'Kashi + Prayagraj + Ayodhya',
       price: '₹18,999',
+      description: 'A complete spiritual journey across Kashi, Prayagraj and Ayodhya.',
       image: '/images/prayagraj.svg',
     },
   ],
