@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sunshinevns991-creator.github.io/sunshine-kashi-travels/sitemap.xml
