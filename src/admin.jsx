@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Settings2 } from 'lucide-react'
 
 const OWNER = 'sunshinevns991-creator'
 const REPO = 'sunshine-kashi-travels'
@@ -138,7 +139,7 @@ export default function Admin() {
       const result = await githubRequest(CONFIG_PATH, token)
       setConfig(JSON.parse(decodeContent(result.content)))
       setSha(result.sha)
-      setMessage('Connected. Ab neeche details badal kar Publish dabayein.')
+      setMessage('Admin login successful. Ab details edit karke Publish dabayein.')
     } catch (requestError) {
       setError(`Connect nahi hua: ${requestError.message}. Token mein is repository ka Contents: Read and write access zaroori hai.`)
       setMessage('')
@@ -217,34 +218,44 @@ export default function Admin() {
   return (
     <main className="min-h-screen bg-[#fffaf2] px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-3xl">
-        <a href="./" className="text-sm font-bold text-maroon underline">← Website par wapas jaayein</a>
-        <header className="py-6">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-600">Sunshine Kashi Travels</p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-maroon sm:text-4xl">Website details badlein</h1>
-          <p className="mt-2 leading-6 text-stone-600">Rate, package, photo aur contact details yahin form se edit karein. Code likhne ki zaroorat nahi.</p>
+        <a href="./" className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-bold text-maroon shadow-sm">← Website par wapas jaayein</a>
+        <header className="py-7">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-600">Sunshine Kashi Travels · Admin</p>
+          <h1 className="mt-2 font-serif text-3xl font-bold text-maroon sm:text-4xl">Aapki website, aapke control mein</h1>
+          <p className="mt-2 max-w-2xl leading-6 text-stone-600">Rate, package, photo, video aur contact details bina code likhe badlein.</p>
         </header>
 
         {!config ? (
           <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
-            <h2 className="font-serif text-2xl font-bold text-maroon">Pehli baar connect karein</h2>
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-maroon">
+              <Settings2 size={24} />
+            </div>
+            <h2 className="font-serif text-2xl font-bold text-maroon">Admin login</h2>
             <p className="mt-3 text-sm leading-6 text-stone-600">
-              Website ko aapki GitHub permission chahiye taaki Publish dabane par badlav save ho sake. Token sirf is tab mein use hota hai; save nahi hota.
+              Secure connection ke liye aapka GitHub token sirf is tab ke memory mein rahega. Login info save nahi hoti; logout ya tab band karne par clear ho jayegi.
             </p>
             <ol className="my-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-stone-700">
               <li><a className="font-bold text-blue-700 underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">GitHub par fine-grained token banayein</a> (sign in maange to apne GitHub account mein sign in karein).</li>
               <li>Token ka naam rakhein; expiry chunein aur <b>Only select repositories</b> mein <b>sunshine-kashi-travels</b> select karein.</li>
               <li><b>Repository permissions → Contents</b> ko <b>Read and write</b> karein, phir token generate karke copy karein.</li>
-              <li>Token neeche paste karke <b>Connect</b> dabayein. Ise kisi ke saath share na karein.</li>
+              <li>Token neeche paste karke <b>Admin Login</b> dabayein. Ise kisi ke saath share na karein.</li>
             </ol>
             <form onSubmit={connect} className="space-y-4">
-                      <TextField label="GitHub token (secret)" value={token} onChange={setToken} placeholder="github_pat_..." type="password" />
-              <button disabled={busy || !token} className="w-full rounded-xl bg-maroon px-5 py-3.5 font-bold text-white disabled:opacity-50">
-                {busy ? 'Connecting…' : 'Connect'}
+              <TextField label="GitHub access token" value={token} onChange={setToken} placeholder="github_pat_..." type="password" />
+              <button disabled={busy || !token} className="w-full rounded-xl bg-maroon px-5 py-3.5 font-bold text-white transition hover:bg-[#742929] disabled:opacity-50">
+                {busy ? 'Login ho raha hai…' : 'Admin Login'}
               </button>
             </form>
           </section>
         ) : (
           <div className="space-y-5">
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4">
+              <div>
+                <p className="font-bold text-green-900">Admin logged in</p>
+                <p className="text-sm text-green-800">Is tab mein secure session active hai.</p>
+              </div>
+              <button type="button" onClick={disconnect} disabled={busy} className="rounded-xl border border-green-700 px-4 py-2 text-sm font-bold text-green-900 disabled:opacity-50">Logout</button>
+            </section>
             <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
               <h2 className="font-serif text-2xl font-bold text-maroon">Business aur contact</h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -255,8 +266,11 @@ export default function Admin() {
                 <div className="sm:col-span-2">
                   <TextField label="Website ka main description" value={config.heroSubtitle} onChange={(value) => updateConfig('heroSubtitle', value)} />
                 </div>
+                <TextField label="Main heading - pehli line" value={config.heroTitleLine1} onChange={(value) => updateConfig('heroTitleLine1', value)} />
+                <TextField label="Main heading - highlight" value={config.heroTitleHighlight} onChange={(value) => updateConfig('heroTitleHighlight', value)} />
               </div>
               <div className="mt-5 grid gap-4">
+                <ImageField label="Business logo / DP" value={config.brandLogo} onChange={(value) => setPhoto('brandLogo', value)} onUpload={(file) => choosePhoto('brandLogo', file)} preview={previews.brandLogo || publicImage(config.brandLogo)} />
                 <ImageField label="Main banner photo" value={config.heroImage} onChange={(value) => setPhoto('heroImage', value)} onUpload={(file) => choosePhoto('heroImage', file)} preview={previews.heroImage || publicImage(config.heroImage)} />
                 <ImageField label="Temple photo" value={config.templeImage} onChange={(value) => setPhoto('templeImage', value)} onUpload={(file) => choosePhoto('templeImage', file)} preview={previews.templeImage || publicImage(config.templeImage)} />
                 <ImageField label="Journey photo" value={config.journeyImage} onChange={(value) => setPhoto('journeyImage', value)} onUpload={(file) => choosePhoto('journeyImage', file)} preview={previews.journeyImage || publicImage(config.journeyImage)} />
@@ -325,13 +339,28 @@ export default function Admin() {
             </section>
 
             <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
-              <h2 className="font-serif text-2xl font-bold text-maroon">YouTube videos</h2>
-              <p className="mt-1 text-sm text-stone-600">Video link ka aakhri hissa ID hota hai. Misal: youtube.com/watch?v=<b>VIDEO_ID</b></p>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold text-maroon">YouTube videos</h2>
+                  <p className="mt-1 text-sm text-stone-600">YouTube ka poora video link yahan paste karein.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updateConfig('videos', [...config.videos, { title: '', videoId: '' }])}
+                  className="shrink-0 rounded-xl border border-maroon px-3 py-2 text-sm font-bold text-maroon"
+                >+ Video</button>
+              </div>
               <div className="mt-4 space-y-4">
                 {config.videos.map((video, index) => (
-                  <div key={`video-${index}`} className="grid gap-3 sm:grid-cols-2">
-                    <TextField label={`Video ${index + 1} ka naam`} value={video.title} onChange={(value) => updateVideo(index, 'title', value)} />
-                    <TextField label="YouTube video ID" value={video.videoId} onChange={(value) => updateVideo(index, 'videoId', value)} placeholder="dQw4w9WgXcQ" />
+                  <div key={`video-${index}`} className="rounded-xl border border-stone-200 bg-[#fffdfa] p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-bold text-maroon">Video {index + 1}</h3>
+                      <button type="button" onClick={() => updateConfig('videos', config.videos.filter((_, videoIndex) => videoIndex !== index))} className="text-sm font-semibold text-red-700 underline">Hataayein</button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <TextField label="Video ka naam" value={video.title} onChange={(value) => updateVideo(index, 'title', value)} />
+                      <TextField label="YouTube video URL ya ID" value={video.videoId} onChange={(value) => updateVideo(index, 'videoId', value)} placeholder="https://youtu.be/..." />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -341,7 +370,6 @@ export default function Admin() {
               <button onClick={publish} disabled={busy} className="w-full rounded-xl bg-amber-500 px-5 py-4 text-lg font-extrabold text-maroon disabled:opacity-50">
                 {busy ? 'Rukiye…' : 'Badlav website par Publish karein'}
               </button>
-              <button onClick={disconnect} disabled={busy} className="mt-2 w-full py-2 text-sm font-semibold text-stone-500 underline">Disconnect / token clear karein</button>
             </section>
           </div>
         )}
@@ -351,7 +379,7 @@ export default function Admin() {
             {error || message}
           </div>
         )}
-        <p className="py-6 text-center text-xs leading-5 text-stone-500">Publish ke baad GitHub Pages ko update hone mein aam taur par 1–2 minute lagte hain. Token kisi ke saath share na karein.</p>
+        <p className="py-6 text-center text-xs leading-5 text-stone-500">Publish ke baad website update hone mein 1–2 minute lag sakte hain. Token isi tab mein rehta hai; kisi ke saath share na karein.</p>
       </div>
     </main>
   )

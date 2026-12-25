@@ -7,6 +7,7 @@ import {
   Menu,
   Phone,
   Quote,
+  Settings2,
   ShieldCheck,
   Star,
   Users,
@@ -19,8 +20,27 @@ const packages = siteConfig.packages
 const videos = siteConfig.videos
 
 function publicImage(path) {
+  if (!path) return ''
   if (/^(https?:|data:|blob:)/i.test(path)) return path
   return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+}
+
+function youtubeEmbedUrl(value) {
+  if (!value || value.startsWith('YOUR_VIDEO_ID')) return ''
+  if (/^[\w-]{11}$/.test(value)) return `https://www.youtube-nocookie.com/embed/${value}`
+  try {
+    const url = new URL(value)
+    const host = url.hostname.replace(/^www\./, '')
+    const pathParts = url.pathname.split('/').filter(Boolean)
+    const videoId =
+      (host === 'youtu.be' ? pathParts[0] : url.searchParams.get('v')) ||
+      (['embed', 'shorts', 'live'].includes(pathParts[0]) ? pathParts[1] : '')
+    return videoId && /^[\w-]{11}$/.test(videoId)
+      ? `https://www.youtube-nocookie.com/embed/${videoId}`
+      : ''
+  } catch {
+    return ''
+  }
 }
 
 function whatsappLink(message = siteConfig.whatsappDefaultMessage) {
@@ -42,9 +62,11 @@ function App() {
       <header className="absolute inset-x-0 top-0 z-50 border-b border-white/20 text-white">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-3" aria-label="Sunshine Kashi Travels home">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-saffron bg-saffron/90 font-serif text-xl text-maroon shadow-lg">
-              SK
-            </div>
+            <img
+              src={publicImage(siteConfig.brandLogo)}
+              alt=""
+              className="h-11 w-11 rounded-full border border-saffron bg-saffron/90 object-cover shadow-lg"
+            />
             <div>
               <div className="font-serif text-xl font-bold leading-none">{siteConfig.businessName}</div>
               <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.28em] text-saffron">Sacred Journeys</div>
@@ -57,6 +79,9 @@ function App() {
                 {label}
               </a>
             ))}
+            <a href={`${import.meta.env.BASE_URL}admin.html`} className="flex items-center gap-2 text-sm font-semibold transition hover:text-saffron">
+              <Settings2 size={15} /> Admin
+            </a>
           </nav>
 
           <a
@@ -90,6 +115,13 @@ function App() {
                 {label}
               </a>
             ))}
+            <a
+              href={`${import.meta.env.BASE_URL}admin.html`}
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 border-b border-white/10 py-3 text-sm font-semibold"
+            >
+              <Settings2 size={16} /> Admin settings
+            </a>
           </nav>
         )}
       </header>
@@ -253,7 +285,7 @@ function App() {
               {videos.map((video) => (
                 <div key={video.videoId} className="group">
                   <div className="relative aspect-video overflow-hidden rounded-sm bg-maroon">
-                    {video.videoId.startsWith('YOUR_VIDEO_ID') ? (
+                    {!youtubeEmbedUrl(video.videoId) ? (
                       <>
                         <img
                           src={publicImage('/images/varanasi.svg')}
@@ -275,7 +307,7 @@ function App() {
                     ) : (
                       <iframe
                         className="h-full w-full"
-                        src={`https://www.youtube.com/embed/${video.videoId}`}
+                        src={youtubeEmbedUrl(video.videoId)}
                         title={video.title}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
