@@ -15,7 +15,7 @@
     {
       "name": "All Kashi explore",
       "duration": "1 Night / 2 Days",
-      "location": "Cantonment, Varanasi",
+      "location": "All Varanasi Temple",
       "price": "₹7,999",
       "description": "A focused pilgrimage covering Kashi temples, the ghats and Ganga Aarti.",
       "image": "/images/varanasi.svg"
@@ -37,9 +37,9 @@
       "image": "/images/prayagraj.svg"
     },
     {
-      "name": "Kashi Explore with Guide",
+      "name": "Kashi Explore with Car with Guide",
       "duration": "1 Day",
-      "location": "Varanasi",
+      "location": "All Varanasi Temple ..",
       "price": "₹4,999",
       "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
       "image": "/images/varanasi.svg"
