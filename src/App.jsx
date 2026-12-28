@@ -15,6 +15,13 @@ import {
   X,
 } from 'lucide-react'
 import siteConfig from './siteConfig.json'
+import {
+  createBooking,
+  getBookings,
+  isBookingReady,
+  signInUser,
+  signUpCustomer,
+} from './bookingApi'
 
 const WHATSAPP_NUMBER = siteConfig.whatsappNumber
 const packages = siteConfig.packages
@@ -110,8 +117,248 @@ function PackageGallery({ item }) {
   )
 }
 
+function PackageDetails({ item, onClose }) {
+  const amenities = item.amenities || []
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [authMode, setAuthMode] = useState('signin')
+  const [authValues, setAuthValues] = useState({ email: '', password: '' })
+  const [bookingValues, setBookingValues] = useState({
+    name: '',
+    phone: '',
+    date: '',
+    guests: '1',
+    notes: '',
+  })
+  const [userSession, setUserSession] = useState(null)
+  const [myBookings, setMyBookings] = useState([])
+  const [bookingMessage, setBookingMessage] = useState('')
+  const [bookingError, setBookingError] = useState('')
+  const [bookingBusy, setBookingBusy] = useState(false)
+  const bookingsEnabled = isBookingReady(siteConfig)
+
+  async function loginOrRegister(event) {
+    event.preventDefault()
+    setBookingBusy(true)
+    setBookingError('')
+    setBookingMessage('')
+    try {
+      const result = authMode === 'signup'
+        ? await signUpCustomer(siteConfig, authValues.email, authValues.password)
+        : await signInUser(siteConfig, authValues.email, authValues.password)
+      if (result.access_token) {
+        setUserSession(result)
+        setBookingMessage('Login ho gaya. Ab booking ki jaankari bharein.')
+        const bookings = await getBookings(siteConfig, result.access_token, result.user.id)
+        setMyBookings(bookings)
+      } else if (authMode === 'signup') {
+        setAuthMode('signin')
+        setBookingMessage('Account ban gaya. Email mein verification link check karein, phir login karein.')
+      } else {
+        setBookingMessage('Email verification zaroori hai. Inbox check karke dobara login karein.')
+      }
+    } catch (error) {
+      setBookingError(error.message)
+    } finally {
+      setBookingBusy(false)
+    }
+  }
+
+  async function submitBooking(event) {
+    event.preventDefault()
+    if (!userSession) return
+    setBookingBusy(true)
+    setBookingError('')
+    setBookingMessage('')
+    try {
+      const [created] = await createBooking(siteConfig, userSession.access_token, {
+        user_id: userSession.user.id,
+        package_name: item.name,
+        package_price: item.price,
+        customer_name: bookingValues.name.trim(),
+        phone: bookingValues.phone.trim(),
+        travel_date: bookingValues.date,
+        guests: Number(bookingValues.guests),
+        notes: bookingValues.notes.trim(),
+        status: 'pending',
+      })
+      setMyBookings((current) => [created, ...current])
+      setBookingMessage(`Booking request mil gayi! Request ID: ${created.id.slice(0, 8).toUpperCase()}. Sunshine Kashi Travels aapse sampark karke confirm karega. Abhi koi payment nahi li gayi.`)
+      setBookingValues((current) => ({ ...current, notes: '' }))
+    } catch (error) {
+      setBookingError(error.message)
+    } finally {
+      setBookingBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section
+        className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[#fffaf2] shadow-2xl sm:rounded-3xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="package-details-title"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-[#fffaf2]/95 px-5 py-4 backdrop-blur">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Package ki poori jaankari</p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-maroon shadow-sm"
+            aria-label="Details band karein"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="p-5 sm:p-7">
+          <div className="overflow-hidden rounded-2xl">
+            <PackageGallery item={item} />
+          </div>
+          <div className="mt-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">{item.location}</p>
+              <h2 id="package-details-title" className="mt-1 font-serif text-3xl font-bold text-maroon">{item.name}</h2>
+              <p className="mt-1 text-sm font-semibold text-stone-500">{item.duration}</p>
+            </div>
+            <p className="rounded-xl bg-amber-100 px-4 py-2 font-serif text-2xl font-bold text-maroon">{item.price}</p>
+          </div>
+
+          {item.description && (
+            <div className="mt-6">
+              <h3 className="font-serif text-xl font-bold text-maroon">Package ke baare mein</h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-7 text-stone-700">{item.description}</p>
+            </div>
+          )}
+
+          {item.details && (
+            <div className="mt-5 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+              <h3 className="font-serif text-xl font-bold text-maroon">Pura vivaran</h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-7 text-stone-700">{item.details}</p>
+            </div>
+          )}
+
+          {amenities.length > 0 && (
+            <div className="mt-5">
+              <h3 className="font-serif text-xl font-bold text-maroon">Hotel ki suvidhaen</h3>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {amenities.map((amenity, index) => (
+                  <li key={`${amenity}-${index}`} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-3 text-sm text-stone-700">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100 text-xs font-bold text-green-800">✓</span>
+                    {amenity}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <a
+            href={whatsappLink(`Namaste! Mujhe ${item.name} package ke baare mein jaankari/booking chahiye.`)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-maroon px-5 py-4 text-sm font-bold text-white transition hover:bg-[#742929]"
+          >
+            <Phone size={17} /> Is package ke liye WhatsApp karein
+          </a>
+
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-white p-4 sm:p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Online booking request</p>
+            <h3 className="mt-1 font-serif text-2xl font-bold text-maroon">Yeh package book karein</h3>
+            {!bookingsEnabled ? (
+              <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-stone-700">
+                Online booking abhi setup ho rahi hai. Filhaal booking ke liye WhatsApp button dabayein; payment nahi li jayegi.
+              </div>
+            ) : (
+              <>
+                {!userSession ? (
+                  <form onSubmit={loginOrRegister} className="mt-4 space-y-3">
+                    <div className="flex rounded-xl bg-stone-100 p-1">
+                      <button type="button" onClick={() => setAuthMode('signin')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'signin' ? 'bg-white text-maroon shadow-sm' : 'text-stone-600'}`}>Login</button>
+                      <button type="button" onClick={() => setAuthMode('signup')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'signup' ? 'bg-white text-maroon shadow-sm' : 'text-stone-600'}`}>Naya account</button>
+                    </div>
+                    <label className="block text-sm font-semibold text-stone-700">
+                      Email
+                      <input required type="email" autoComplete="email" value={authValues.email} onChange={(event) => setAuthValues((current) => ({ ...current, email: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                    </label>
+                    <label className="block text-sm font-semibold text-stone-700">
+                      Password (kam se kam 6 characters)
+                      <input required minLength="6" type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} value={authValues.password} onChange={(event) => setAuthValues((current) => ({ ...current, password: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                    </label>
+                    <button disabled={bookingBusy} className="w-full rounded-xl bg-maroon px-4 py-3 font-bold text-white disabled:opacity-50">
+                      {bookingBusy ? 'Rukiye…' : authMode === 'signup' ? 'Account banayein' : 'Login karke booking karein'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="mt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-900">
+                      <span>Login: {userSession.user.email}</span>
+                      <button type="button" onClick={() => { setUserSession(null); setMyBookings([]); setBookingMessage('Logout ho gaya.') }} className="font-bold underline">Logout</button>
+                    </div>
+                    <form onSubmit={submitBooking} className="mt-4 space-y-3">
+                      <label className="block text-sm font-semibold text-stone-700">
+                        Aapka naam
+                        <input required autoComplete="name" value={bookingValues.name} onChange={(event) => setBookingValues((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                      </label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Mobile number
+                          <input required type="tel" autoComplete="tel" value={bookingValues.phone} onChange={(event) => setBookingValues((current) => ({ ...current, phone: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Yatra ki tareekh
+                          <input required type="date" min={today} value={bookingValues.date} onChange={(event) => setBookingValues((current) => ({ ...current, date: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                      </div>
+                      <label className="block text-sm font-semibold text-stone-700">
+                        Kitne yatri
+                        <input required type="number" min="1" max="30" value={bookingValues.guests} onChange={(event) => setBookingValues((current) => ({ ...current, guests: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                      </label>
+                      <label className="block text-sm font-semibold text-stone-700">
+                        Extra request (optional)
+                        <textarea rows="2" value={bookingValues.notes} onChange={(event) => setBookingValues((current) => ({ ...current, notes: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                      </label>
+                      <button disabled={bookingBusy} className="w-full rounded-xl bg-amber-500 px-4 py-3.5 font-extrabold text-maroon disabled:opacity-50">
+                        {bookingBusy ? 'Booking bhej rahe hain…' : 'Booking request bhejein'}
+                      </button>
+                    </form>
+                    {myBookings.length > 0 && (
+                      <div className="mt-5 border-t border-stone-200 pt-4">
+                        <h4 className="font-bold text-maroon">Aapki booking requests</h4>
+                        <ul className="mt-2 space-y-2">
+                          {myBookings.map((booking) => (
+                            <li key={booking.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-stone-50 p-3 text-sm">
+                              <span>{booking.package_name} · {booking.travel_date}</span>
+                              <span className={`font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>{booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Confirmation pending'}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            {(bookingMessage || bookingError) && (
+              <p className={`mt-3 rounded-xl p-3 text-sm leading-6 ${bookingError ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`} role="status">
+                {bookingError || bookingMessage}
+              </p>
+            )}
+            <p className="mt-3 text-xs leading-5 text-stone-500">Request bhejne se booking confirm nahi hoti. Sunshine Kashi Travels availability check karke confirm karega. Abhi payment nahi li ja rahi.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [selectedPackage, setSelectedPackage] = useState(null)
 
   const navLinks = [
     ['Packages', '#packages'],
@@ -263,8 +510,15 @@ function App() {
                     <p className="text-xs font-bold uppercase tracking-wider text-saffron">{item.location}</p>
                     <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">{item.name}</h3>
                     {item.description && (
-                      <p className="mt-3 text-sm leading-6 text-stone-600">{item.description}</p>
+                      <p className="mt-3 line-clamp-3 text-sm leading-6 text-stone-600">{item.description}</p>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPackage(item)}
+                      className="mt-3 text-sm font-bold text-maroon underline underline-offset-4 hover:text-amber-700"
+                    >
+                      Package ki puri details dekhein
+                    </button>
                     <div className="mt-6 flex items-end justify-between border-t border-stone-100 pt-5">
                       <div>
                         <span className="text-xs text-stone-500">Starting from</span>
@@ -405,6 +659,10 @@ function App() {
           </div>
         </section>
       </main>
+
+      {selectedPackage && (
+        <PackageDetails item={selectedPackage} onClose={() => setSelectedPackage(null)} />
+      )}
 
       <footer className="bg-[#321313] text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4 lg:px-8">

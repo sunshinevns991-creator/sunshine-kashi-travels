@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Settings2 } from 'lucide-react'
+import { getBookings, isBookingAdmin, signInUser, updateBooking } from './bookingApi'
 
 const OWNER = 'sunshinevns991-creator'
 const REPO = 'sunshine-kashi-travels'
@@ -103,6 +104,13 @@ export default function Admin() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [bookingEmail, setBookingEmail] = useState('')
+  const [bookingPassword, setBookingPassword] = useState('')
+  const [bookingSession, setBookingSession] = useState(null)
+  const [bookingRows, setBookingRows] = useState([])
+  const [bookingMessage, setBookingMessage] = useState('')
+  const [bookingError, setBookingError] = useState('')
+  const [bookingBusy, setBookingBusy] = useState(false)
 
   function updateConfig(key, value) {
     setConfig((current) => ({ ...current, [key]: value }))
@@ -244,6 +252,9 @@ export default function Admin() {
     setSha('')
     setUploads({})
     setPreviews({})
+    setBookingSession(null)
+    setBookingRows([])
+    setBookingPassword('')
     setMessage('GitHub se disconnect ho gaya. Token browser mein save nahi kiya gaya tha.')
     setError('')
   }
@@ -260,6 +271,67 @@ export default function Admin() {
       itemIndex === index ? { ...item, [key]: value } : item,
     )
     updateConfig('videos', videos)
+  }
+
+  async function loginToBookings(event) {
+    event.preventDefault()
+    setBookingBusy(true)
+    setBookingError('')
+    setBookingMessage('')
+    try {
+      const session = await signInUser(config, bookingEmail, bookingPassword)
+      if (!session.access_token) {
+        setBookingMessage('Email verification zaroori hai. Inbox check karke dobara login karein.')
+        return
+      }
+      const isAdmin = await isBookingAdmin(config, session.access_token)
+      if (!isAdmin) {
+        throw new Error('Yeh login booking admin ke roop mein allow nahi hai. Supabase booking_admins mein verified admin email add karein.')
+      }
+      const rows = await getBookings(config, session.access_token)
+      setBookingSession(session)
+      setBookingRows(rows)
+      setBookingPassword('')
+      setBookingMessage(rows.length === 0
+        ? 'Abhi booking request nahi hai. Agar booking honi chahiye, Supabase mein admin email allowlist karein.'
+        : `${rows.length} booking request mil gayi.`)
+    } catch (requestError) {
+      setBookingError(`Login nahi hua: ${requestError.message}`)
+    } finally {
+      setBookingBusy(false)
+    }
+  }
+
+  async function setBookingStatus(id, status) {
+    setBookingBusy(true)
+    setBookingError('')
+    setBookingMessage('')
+    try {
+      const updated = await updateBooking(config, bookingSession.access_token, id, status)
+      if (!updated.length) {
+        throw new Error('Booking update nahi hui. Confirm karein ki yeh email Supabase booking_admins mein hai.')
+      }
+      setBookingRows((current) => current.map((booking) => booking.id === id ? updated[0] : booking))
+      setBookingMessage(`Booking ${status === 'confirmed' ? 'confirm' : 'cancel'} ho gayi.`)
+    } catch (requestError) {
+      setBookingError(requestError.message)
+    } finally {
+      setBookingBusy(false)
+    }
+  }
+
+  async function refreshBookings() {
+    setBookingBusy(true)
+    setBookingError('')
+    try {
+      const rows = await getBookings(config, bookingSession.access_token)
+      setBookingRows(rows)
+      setBookingMessage(`${rows.length} booking request mil gayi.`)
+    } catch (requestError) {
+      setBookingError(`Bookings load nahi hui: ${requestError.message}`)
+    } finally {
+      setBookingBusy(false)
+    }
   }
 
   return (
@@ -310,6 +382,16 @@ export default function Admin() {
                 <TextField label="WhatsApp number (country code ke saath)" value={config.whatsappNumber} onChange={(value) => updateConfig('whatsappNumber', value.replace(/\D/g, ''))} placeholder="918543072031" />
                 <TextField label="Instagram link" value={config.instagramUrl} onChange={(value) => updateConfig('instagramUrl', value)} placeholder="https://instagram.com/..." />
                 <TextField label="YouTube channel link" value={config.youtubeUrl} onChange={(value) => updateConfig('youtubeUrl', value)} placeholder="https://youtube.com/@..." />
+                <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <h3 className="font-bold text-maroon">Online booking connection (Supabase)</h3>
+                  <p className="mt-1 text-sm leading-6 text-stone-600">Yeh public project URL aur anon/publishable key website par dikhte hain; yahan kabhi service-role key ya bank details na daalein. Save karne ke liye neeche Publish dabayein.</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <TextField label="Supabase Project URL" value={config.bookingBackendUrl} onChange={(value) => updateConfig('bookingBackendUrl', value)} placeholder="https://your-project.supabase.co" />
+                </div>
+                <div className="sm:col-span-2">
+                  <TextField label="Supabase anon / publishable key" value={config.bookingAnonKey} onChange={(value) => updateConfig('bookingAnonKey', value)} placeholder="sb_publishable_... ya anon key" />
+                </div>
                 <div className="sm:col-span-2">
                   <TextField label="Website ka main description" value={config.heroSubtitle} onChange={(value) => updateConfig('heroSubtitle', value)} />
                 </div>
@@ -325,11 +407,73 @@ export default function Admin() {
             </section>
 
             <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold text-maroon">Customer booking requests</h2>
+                  <p className="mt-1 text-sm leading-6 text-stone-600">Customer ki request review karke hi confirm karein. Confirm karne par customer ko apne account mein status dikhega.</p>
+                </div>
+                {bookingSession && (
+                  <button type="button" disabled={bookingBusy} onClick={refreshBookings} className="rounded-xl border border-maroon px-4 py-2 text-sm font-bold text-maroon disabled:opacity-50">Refresh</button>
+                )}
+              </div>
+              {!config.bookingBackendUrl?.trim() || !config.bookingAnonKey?.trim() ? (
+                <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-stone-700">Pehle Supabase Project URL aur anon/publishable key upar add karke Publish karein.</p>
+              ) : !bookingSession ? (
+                <form onSubmit={loginToBookings} className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <TextField label="Admin ka Supabase email" value={bookingEmail} onChange={setBookingEmail} type="email" placeholder="Aapka admin email" />
+                  <TextField label="Password" value={bookingPassword} onChange={setBookingPassword} type="password" placeholder="Supabase account password" />
+                  <button disabled={bookingBusy || !bookingEmail || !bookingPassword} className="rounded-xl bg-maroon px-4 py-3 font-bold text-white disabled:opacity-50 sm:col-span-2">
+                    {bookingBusy ? 'Login ho raha hai…' : 'Booking inbox kholein'}
+                  </button>
+                  <p className="text-xs leading-5 text-stone-500 sm:col-span-2">Is email ko pehle Supabase Authentication mein verify karke `booking_admins` table mein allowlist karna zaroori hai. Setup: <a href="https://github.com/sunshinevns991-creator/sunshine-kashi-travels/blob/main/supabase-bookings.sql" target="_blank" rel="noreferrer" className="font-bold text-blue-700 underline">booking setup instructions</a>.</p>
+                </form>
+              ) : (
+                <>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-900">
+                    <span>Booking inbox: {bookingSession.user.email}</span>
+                    <button type="button" onClick={() => { setBookingSession(null); setBookingRows([]); setBookingMessage('Booking inbox se logout ho gaye.') }} className="font-bold underline">Logout inbox</button>
+                  </div>
+                  {bookingRows.length === 0 ? (
+                    <p className="mt-4 rounded-xl bg-stone-50 p-4 text-sm leading-6 text-stone-600">Koi booking request nahi dikh rahi. Agar customer requests hain, SQL setup mein aapka exact verified admin email `booking_admins` mein add karein.</p>
+                  ) : (
+                    <div className="mt-4 space-y-3">
+                      {bookingRows.map((booking) => (
+                        <article key={booking.id} className="rounded-xl border border-stone-200 bg-[#fffdfa] p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <h3 className="font-bold text-maroon">{booking.package_name} · {booking.package_price}</h3>
+                              <p className="mt-1 text-sm text-stone-700">{booking.customer_name} · {booking.phone}</p>
+                              <p className="text-sm text-stone-600">Yatra: {booking.travel_date} · Yatri: {booking.guests} · Customer ID: {booking.user_id.slice(0, 8)}</p>
+                              {booking.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">Note: {booking.notes}</p>}
+                              <p className={`mt-2 text-sm font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>Status: {booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Pending confirmation'}</p>
+                            </div>
+                            {booking.status === 'pending' && (
+                              <div className="flex gap-2">
+                                <button type="button" disabled={bookingBusy} onClick={() => setBookingStatus(booking.id, 'confirmed')} className="rounded-lg bg-green-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Confirm</button>
+                                <button type="button" disabled={bookingBusy} onClick={() => setBookingStatus(booking.id, 'cancelled')} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-700 disabled:opacity-50">Cancel</button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {(bookingMessage || bookingError) && (
+                <p className={`mt-3 rounded-xl p-3 text-sm leading-6 ${bookingError ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`} role="status">
+                  {bookingError || bookingMessage}
+                </p>
+              )}
+              <p className="mt-3 text-xs leading-5 text-stone-500">Abhi online payment band hai. Booking confirm karne ke baad customer se payment ka alag se sampark karein; bank/UPI secrets website par na daalein.</p>
+            </section>
+
+            <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-2xl font-bold text-maroon">Tour packages</h2>
                 <button
                   type="button"
-                  onClick={() => updateConfig('packages', [...config.packages, { name: '', duration: '', location: '', price: '', description: '', images: ['/images/varanasi.svg'] }])}
+                  onClick={() => updateConfig('packages', [...config.packages, { name: '', duration: '', location: '', price: '', description: '', details: '', amenities: [], images: ['/images/varanasi.svg'] }])}
                   className="rounded-xl border border-maroon px-3 py-2 text-sm font-bold text-maroon"
                 >+ Naya package</button>
               </div>
@@ -355,11 +499,37 @@ export default function Admin() {
                       ))}
                       <div className="sm:col-span-2">
                         <label className="block">
-                          <span className="text-sm font-semibold text-stone-700">Package ki poori jaankari</span>
+                          <span className="text-sm font-semibold text-stone-700">Chhota vivaran</span>
                           <textarea
                             rows="3"
                             value={item.description ?? ''}
                             onChange={(event) => updatePackage(index, 'description', event.target.value)}
+                            className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
+                          />
+                        </label>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block">
+                          <span className="text-sm font-semibold text-stone-700">Hotel/package ki sabhi suvidhaen</span>
+                          <p className="mt-1 text-xs leading-5 text-stone-500">Har suvidha comma ya nayi line se alag karein. Misal: Free Wi-Fi, TV, Parking, AC, Geyser.</p>
+                          <textarea
+                            rows="3"
+                            value={(item.amenities || []).join(', ')}
+                            onChange={(event) => updatePackage(index, 'amenities', event.target.value.split(/[,\n]/).map((amenity) => amenity.trim()).filter(Boolean))}
+                            placeholder="Free Wi-Fi, TV, Parking, AC, Geyser..."
+                            className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
+                          />
+                        </label>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block">
+                          <span className="text-sm font-semibold text-stone-700">Customer ke liye poora vivaran</span>
+                          <p className="mt-1 text-xs leading-5 text-stone-500">Hotel ke room, check-in, khana, location, included services ya zaroori shartein yahan likhein.</p>
+                          <textarea
+                            rows="5"
+                            value={item.details ?? ''}
+                            onChange={(event) => updatePackage(index, 'details', event.target.value)}
+                            placeholder="Hotel aur package ke baare mein poori jaankari..."
                             className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                           />
                         </label>

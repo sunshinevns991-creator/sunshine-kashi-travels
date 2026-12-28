@@ -14,6 +14,18 @@ The first connection requires a GitHub fine-grained personal access token restri
 
 Photos selected in the editor must be image files no larger than 1.5 MB.
 
+## Online booking setup
+
+Online booking requests are stored in Supabase. Customers create an account, choose a package and send a request; it stays **Pending** until the owner confirms or cancels it from the admin editor. Online payment is not enabled.
+
+1. Create a Supabase project. In **Authentication → URL Configuration**, set the Site URL and allowed redirect URL to `https://sunshinevns991-creator.github.io/sunshine-kashi-travels/`.
+2. Open **SQL Editor** and run `supabase-bookings.sql`.
+3. In **Authentication → Users**, create and verify the owner's admin account. In the SQL Editor, run the final `booking_admins` insert shown in `supabase-bookings.sql`, replacing `YOUR_ADMIN_EMAIL` with that account's email.
+4. In **Project Settings → API**, copy the Project URL and public anon/publishable key. Open the website admin editor, add them under **Online booking connection (Supabase)**, then publish.
+5. Reload the website. Customers can create their accounts and send booking requests. The owner opens **Customer booking requests** in the admin editor and signs in with the allowlisted Supabase account.
+
+The project URL and anon/publishable key are public website configuration. Never enter a Supabase service-role key, bank details or UPI credentials in the editor. A confirmed request is not a payment; contact the customer separately until a secure payment provider is integrated.
+
 ## Android app builds
 
 The Android WebView app project is in `android/`. It opens the live website and sends external links such as WhatsApp to their apps.
