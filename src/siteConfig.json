@@ -43,6 +43,14 @@
       "price": "₹4,999",
       "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
       "image": "/images/varanasi.svg"
+    },
+    {
+      "name": "Car booking service",
+      "duration": "1 day",
+      "location": "All Varanasi Temple Explore ",
+      "price": "4999/-",
+      "description": "\nKashi Vishwanath Sarnath Sankat Mochan Durga Mandir vishalakshi Mandir dasha sumed Ghat assi Ghat namo Ghat swarved mahamandir......",
+      "image": "/images/varanasi.svg"
     }
   ],
   "videos": [
