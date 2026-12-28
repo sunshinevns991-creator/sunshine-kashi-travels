@@ -25,6 +25,9 @@
         "/images/1798452206971-package-0.jpg",
         "/images/1798458997222-0-0-x4aceo.jpg",
         "/images/1798459005809-0-0-j8azvv.jpg"
+      ],
+      "amenities": [
+        "🥪Breakfast. 🛜free wifi.🚘free parking"
       ]
     },
     {
@@ -57,7 +60,12 @@
       "location": "All Varanasi Temple Explore ",
       "price": "4999/-",
       "description": "\nKashi Vishwanath Sarnath Sankat Mochan Durga Mandir vishalakshi Mandir dasha sumed Ghat assi Ghat namo Ghat swarved mahamandir......",
-      "image": "/images/1798452042824-package-4.jpg"
+      "image": "/images/1798452042824-package-4.jpg",
+      "images": [
+        "/images/1798452042824-package-4.jpg",
+        "/images/1798459362448-4-0-km3hmn.jpg",
+        "/images/1798459367289-4-0-er0yow.jpg"
+      ]
     }
   ],
   "videos": [
