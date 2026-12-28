@@ -9,7 +9,7 @@
   "heroTitleHighlight": "divinity.",
   "heroSubtitle": "Thoughtfully crafted journeys to Kashi, Ayodhya and Prayagraj - with warm hospitality, local wisdom and complete peace of mind.",
   "heroImage": "/images/1798358660340-heroImage.png",
-  "templeImage": "/images/temple.svg",
+  "templeImage": "/images/1798452737321-templeImage.jpg",
   "journeyImage": "/images/varanasi.svg",
   "packages": [
     {
@@ -26,7 +26,7 @@
       "location": "Varanasi + Ayodhya",
       "price": "₹15,499",
       "description": "Explore the sacred ghats of Kashi and the divine landmarks of Ayodhya.",
-      "image": "/images/ayodhya.svg"
+      "image": "/images/1798452984740-package-1.jpg"
     },
     {
       "name": "Complete Divine Circuit",
