@@ -130,6 +130,53 @@ export default function Admin() {
     setError('')
   }
 
+  function choosePackagePhotos(index, files) {
+    const currentPackage = config.packages[index]
+    const currentImages = currentPackage.images?.length
+      ? currentPackage.images
+      : currentPackage.image
+        ? [currentPackage.image]
+        : []
+    const selectedFiles = Array.from(files)
+
+    if (currentImages.length + selectedFiles.length > 3) {
+      setError('Har package mein zyada se zyada 3 photos laga sakte hain. Pehle koi photo hataayein.')
+      return
+    }
+    if (selectedFiles.some((file) => !file.type.startsWith('image/') || file.size > 1_500_000)) {
+      setError('Har photo image honi chahiye aur 1.5 MB se chhoti honi chahiye.')
+      return
+    }
+
+    const newPaths = selectedFiles.map((file, fileIndex) => {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `public/images/${Date.now()}-${index}-${fileIndex}-${Math.random().toString(36).slice(2, 8)}.${extension}`
+      setUploads((current) => ({ ...current, [path]: file }))
+      setPreviews((current) => ({ ...current, [path]: URL.createObjectURL(file) }))
+      return `/${path.replace(/^public\//, '')}`
+    })
+
+    updatePackage(index, 'images', [...currentImages, ...newPaths])
+    setError('')
+  }
+
+  function removePackagePhoto(index, path) {
+    const item = config.packages[index]
+    const images = item.images?.length ? item.images : item.image ? [item.image] : []
+    updatePackage(index, 'images', images.filter((image) => image !== path))
+    setUploads((current) => {
+      const remaining = { ...current }
+      delete remaining[`public${path}`]
+      return remaining
+    })
+    setPreviews((current) => {
+      const remaining = { ...current }
+      if (remaining[path]) URL.revokeObjectURL(remaining[path])
+      delete remaining[path]
+      return remaining
+    })
+  }
+
   async function connect(event) {
     event.preventDefault()
     setBusy(true)
@@ -282,7 +329,7 @@ export default function Admin() {
                 <h2 className="font-serif text-2xl font-bold text-maroon">Tour packages</h2>
                 <button
                   type="button"
-                  onClick={() => updateConfig('packages', [...config.packages, { name: '', duration: '', location: '', price: '', description: '', image: '/images/varanasi.svg' }])}
+                  onClick={() => updateConfig('packages', [...config.packages, { name: '', duration: '', location: '', price: '', description: '', images: ['/images/varanasi.svg'] }])}
                   className="rounded-xl border border-maroon px-3 py-2 text-sm font-bold text-maroon"
                 >+ Naya package</button>
               </div>
@@ -318,19 +365,39 @@ export default function Admin() {
                         </label>
                       </div>
                       <div className="sm:col-span-2">
-                        <ImageField label="Package photo" value={item.image} preview={previews[`package-${index}`] || publicImage(item.image)} onChange={(value) => updatePackage(index, 'image', value)} onUpload={(file) => {
-                          const key = `package-${index}`
-                          if (!file.type.startsWith('image/') || file.size > 1_500_000) {
-                            setError('Photo image honi chahiye aur 1.5 MB se chhoti honi chahiye.')
-                            return
-                          }
-                          const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-                          const path = `public/images/${Date.now()}-${key}.${extension}`
-                          setUploads((current) => ({ ...current, [path]: file }))
-                          setPreviews((current) => ({ ...current, [key]: URL.createObjectURL(file) }))
-                          updatePackage(index, 'image', `/${path.replace(/^public\//, '')}`)
-                          setError('')
-                        }} />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-stone-700">Package ki photos</p>
+                            <p className="mt-1 text-xs text-stone-500">Ek baar mein kai photos chunein; har package mein zyada se zyada 3.</p>
+                          </div>
+                          <label className="inline-flex cursor-pointer items-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-maroon hover:bg-cream">
+                            + Photos chunein
+                            <input
+                              className="sr-only"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif"
+                              multiple
+                              onChange={(event) => {
+                                if (event.target.files?.length) choosePackagePhotos(index, event.target.files)
+                                event.target.value = ''
+                              }}
+                            />
+                          </label>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {(item.images?.length ? item.images : item.image ? [item.image] : []).map((path, photoIndex) => (
+                            <div key={`${path}-${photoIndex}`} className="relative overflow-hidden rounded-xl border border-stone-200">
+                              <img src={previews[path] || publicImage(path)} alt={`${item.name} photo ${photoIndex + 1}`} className="h-28 w-full object-cover" />
+                              <span className="absolute bottom-1 left-1 rounded bg-black/60 px-2 py-0.5 text-xs text-white">{photoIndex + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => removePackagePhoto(index, path)}
+                                className="absolute right-1 top-1 rounded-full bg-white/95 px-2 py-1 text-xs font-bold text-red-700 shadow"
+                                aria-label={`Photo ${photoIndex + 1} hataayein`}
+                              >Hataayein</button>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </article>

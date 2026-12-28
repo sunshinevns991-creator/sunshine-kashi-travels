@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   ArrowRight,
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   Menu,
@@ -45,6 +46,68 @@ function youtubeEmbedUrl(value) {
 
 function whatsappLink(message = siteConfig.whatsappDefaultMessage) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+function PackageGallery({ item }) {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const images = item.images?.length ? item.images : item.image ? [item.image] : []
+  const activeImage = images[activeIndex] || images[0]
+
+  function move(step) {
+    setActiveIndex((index) => (index + step + images.length) % images.length)
+  }
+
+  if (!activeImage) return <div className="h-64 bg-cream" />
+
+  return (
+    <div className="relative h-64 overflow-hidden bg-stone-100">
+      <img
+        src={publicImage(activeImage)}
+        alt={`${item.name} photo ${activeIndex + 1}`}
+        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+      />
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => move(-1)}
+            className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-maroon shadow hover:bg-white"
+            aria-label="Pichhli photo"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={() => move(1)}
+            className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-maroon shadow hover:bg-white"
+            aria-label="Agli photo"
+          >
+            <ChevronRight size={20} />
+          </button>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5">
+            {images.map((image, index) => (
+              <button
+                key={`${image}-${index}`}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                className={`h-2 w-2 rounded-full ${index === activeIndex ? 'bg-white' : 'bg-white/50'}`}
+                aria-label={`Photo ${index + 1}`}
+                aria-current={index === activeIndex}
+              />
+            ))}
+          </div>
+        </>
+      )}
+      <div className="absolute left-5 top-5 rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-maroon">
+        {item.duration}
+      </div>
+      {images.length > 1 && (
+        <div className="absolute right-4 top-5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-bold text-white">
+          {activeIndex + 1}/{images.length}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function App() {
@@ -195,16 +258,7 @@ function App() {
             <div className="grid gap-7 md:grid-cols-3">
               {packages.map((item) => (
                 <article key={item.name} className="group overflow-hidden rounded-sm bg-white shadow-[0_12px_40px_rgba(90,31,31,0.08)]">
-                  <div className="relative h-64 overflow-hidden">
-                    <img
-                      src={publicImage(item.image)}
-                      alt={item.name}
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute left-5 top-5 rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-maroon">
-                      {item.duration}
-                    </div>
-                  </div>
+                  <PackageGallery item={item} />
                   <div className="p-6">
                     <p className="text-xs font-bold uppercase tracking-wider text-saffron">{item.location}</p>
                     <h3 className="mt-2 font-serif text-2xl font-bold text-maroon">{item.name}</h3>
