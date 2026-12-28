@@ -13,12 +13,12 @@
   "journeyImage": "/images/varanasi.svg",
   "packages": [
     {
-      "name": "All Kashi explore",
-      "duration": "1 Night / 2 Days",
+      "name": "Hotel booking ",
+      "duration": "1 Night / stay ",
       "location": "All Varanasi Temple",
-      "price": "₹7,999",
+      "price": "₹2,999/-",
       "description": "A focused pilgrimage covering Kashi temples, the ghats and Ganga Aarti.",
-      "image": "/images/varanasi.svg"
+      "image": "/images/1798452206971-package-0.jpg"
     },
     {
       "name": "Kashi & Ayodhya",
