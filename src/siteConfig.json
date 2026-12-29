@@ -19,7 +19,7 @@
       "duration": "1 Night / stay ",
       "location": "🛏️Varanasi.Ayodhya.pryagraj.Mirjapur.",
       "price": "₹3,999/-",
-      "description": "A focused pilgrimage covering Kashi temples, the ghats and Ganga Aarti.",
+      "description": "Luxury Acroom.",
       "image": "/images/1798452206971-package-0.jpg",
       "images": [
         "/images/1798458997222-0-0-x4aceo.jpg",
@@ -72,7 +72,8 @@
       "location": "Kashi + Prayagraj + Ayodhya",
       "price": "₹25,999",
       "description": "A complete spiritual journey across Kashi, Prayagraj and Ayodhya.",
-      "image": "/images/prayagraj.svg"
+      "image": "/images/prayagraj.svg",
+      "images": []
     },
     {
       "name": "Kashi Explore with Car with Guide",
@@ -80,7 +81,10 @@
       "location": "All Varanasi Temple ..",
       "price": "₹4,999",
       "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
-      "image": "/images/varanasi.svg"
+      "image": "/images/varanasi.svg",
+      "images": [
+        "/images/1798557087083-3-0-4onlmj.jpg"
+      ]
     },
     {
       "name": "Car booking service",
