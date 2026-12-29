@@ -10,9 +10,9 @@
   "heroTitleLine1": "Where every path",
   "heroTitleHighlight": "divinity.",
   "heroSubtitle": "Thoughtfully crafted journeys to Kashi, Ayodhya and Prayagraj - with warm hospitality, local wisdom and complete peace of mind.",
-  "heroImage": "/images/1798458953454-heroImage.jpg",
+  "heroImage": "/images/1798572382988-heroImage.webp",
   "templeImage": "/images/1798452737321-templeImage.jpg",
-  "journeyImage": "/images/varanasi.svg",
+  "journeyImage": "/images/1798571403976-journeyImage.jpg",
   "packages": [
     {
       "name": "3 Star Hotel booking ",
@@ -60,11 +60,16 @@
     },
     {
       "name": "Kashi & Ayodhya",
-      "duration": "2 Nights / 4 Days",
+      "duration": "2 Nights / 3 Days",
       "location": "Varanasi + Ayodhya",
       "price": "₹15,499",
       "description": "Explore the sacred ghats of Kashi and the divine landmarks of Ayodhya.",
-      "image": "/images/1798452984740-package-1.jpg"
+      "image": "/images/1798452984740-package-1.jpg",
+      "images": [
+        "/images/1798452984740-package-1.jpg",
+        "/images/1798571530815-1-0-xdbh3b.jpg",
+        "/images/1798571658267-1-0-7n674i.jpg"
+      ]
     },
     {
       "name": "Banarasi Silk Sarees Selling Service",
@@ -105,7 +110,9 @@
       "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
       "image": "/images/varanasi.svg",
       "images": [
-        "/images/1798557087083-3-0-4onlmj.jpg"
+        "/images/1798557087083-3-0-4onlmj.jpg",
+        "/images/1798572460035-3-0-yrl0u9.jpg",
+        "/images/1798572648910-3-0-wazsdb.jpg"
       ]
     },
     {
@@ -116,9 +123,9 @@
       "description": "\nKashi Vishwanath Sarnath Sankat Mochan Durga Mandir vishalakshi Mandir dasha sumed Ghat assi Ghat namo Ghat swarved mahamandir......",
       "image": "/images/1798452042824-package-4.jpg",
       "images": [
-        "/images/1798452042824-package-4.jpg",
-        "/images/1798459362448-4-0-km3hmn.jpg",
-        "/images/1798459367289-4-0-er0yow.jpg"
+        "/images/1798572129406-4-0-v9w17c.jpg",
+        "/images/1798572230448-4-0-5ia2td.webp",
+        "/images/1798572333696-4-0-gd6b85.jpg"
       ]
     }
   ],
