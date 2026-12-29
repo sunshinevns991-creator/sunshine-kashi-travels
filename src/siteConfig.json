@@ -99,7 +99,7 @@
   "videos": [
     {
       "title": "Kashi Ganga Aarti at Sunrise",
-      "videoId": "YOUR_VIDEO_ID_1"
+      "videoId": "https://youtube.com/shorts/MLF3tNCnm3Y?si=PgEs8mtIYZ8GnawQ"
     },
     {
       "title": "A Complete Ayodhya Darshan",
@@ -108,6 +108,10 @@
     {
       "title": "Traveller Stories from Varanasi",
       "videoId": "YOUR_VIDEO_ID_3"
+    },
+    {
+      "title": "",
+      "videoId": ""
     }
   ]
 }
