@@ -19,7 +19,7 @@
       "duration": "1 Night / stay ",
       "location": "🛏️Varanasi.Ayodhya.pryagraj.Mirjapur.",
       "price": "₹3,999/-",
-      "description": "Luxury Acroom.",
+      "description": "Luxury /Ac Room/Breakfast 2person",
       "image": "/images/1798452206971-package-0.jpg",
       "images": [
         "/images/1798458997222-0-0-x4aceo.jpg",
@@ -67,19 +67,22 @@
       "image": "/images/1798452984740-package-1.jpg"
     },
     {
-      "name": "Complete Divine Circuit",
-      "duration": "5 Nights / 6 Days",
-      "location": "Kashi + Prayagraj + Ayodhya",
-      "price": "₹25,999",
-      "description": "A complete spiritual journey across Kashi, Prayagraj and Ayodhya.",
+      "name": "Banarasi Silk Sarees Selling Service",
+      "duration": "All India deliver",
+      "location": "Premium Banarasi Saree Collection",
+      "price": "₹2000,To 25000 1Pcs",
+      "description": "Explore our exclusive collection of beautiful Banarasi sarees, available from ₹2,000 to ₹25,000.\nPremium Quality\nTraditional & Designer Sarees\nWholesale & Retail Available\nDelivery Across India\nBest Prices Guaranteed",
       "image": "/images/prayagraj.svg",
-      "images": []
+      "images": [
+        "/images/prayagraj.svg",
+        "/images/1798559228076-2-0-dz6rhr.jpg"
+      ]
     },
     {
       "name": "Kashi Explore with Car with Guide",
       "duration": "1 Day",
       "location": "All Varanasi Temple ..",
-      "price": "₹4,999",
+      "price": "₹5,999",
       "description": "Explore Varanasi with a local guide. Package price is for 4 people.",
       "image": "/images/varanasi.svg",
       "images": [
