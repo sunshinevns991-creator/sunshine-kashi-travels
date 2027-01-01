@@ -10,7 +10,7 @@
   "paymentDetails": {
     "upiId": "8543072031@ybl",
     "advancePercentage": 20,
-    "qrImage": "",
+    "qrImage": "/images/upi-qr.jpg",
     "accountName": "Sandeep Kumar ",
     "bankName": "Union Bank of India ",
     "accountNumber": "738202010010934",
