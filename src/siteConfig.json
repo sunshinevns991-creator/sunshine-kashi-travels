@@ -8,7 +8,8 @@
   "bookingBackendUrl": "",
   "bookingAnonKey": "",
   "paymentDetails": {
-    "upiId": "",
+    "upiId": "8543072031@ybl",
+    "advancePercentage": 20,
     "qrImage": "",
     "accountName": "",
     "bankName": "",

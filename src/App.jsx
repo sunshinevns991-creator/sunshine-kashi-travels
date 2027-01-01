@@ -74,6 +74,7 @@ function printBooking(booking) {
     <div class="row"><span>Rooms / Guests</span><b>${booking.rooms || 1} / ${booking.guests || 1}</b></div>
     <div class="row"><span>Amount</span><b>₹${Number(booking.amount || 0).toLocaleString('en-IN')}</b></div>
     <div class="row"><span>Payment Status</span><b>${booking.payment_status || 'pending'}</b></div>
+    <div class="row"><span>Payment Choice</span><b>${booking.payment_choice === 'full' ? 'Full payment' : 'Advance payment'}</b></div>
     <div class="row"><span>Booking Status</span><b class="status">${booking.status}</b></div>
     </div><p>UPI: ${payment.upiId || '-'} · Bank: ${payment.bankName || '-'} · A/C: ${payment.accountNumber || '-'} · IFSC: ${payment.ifsc || '-'}</p>
     <button onclick="window.print()">Print / Save PDF</button></body></html>`
@@ -151,6 +152,7 @@ function PackageDetails({ item, onClose }) {
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const [authMode, setAuthMode] = useState('signin')
   const [otpSent, setOtpSent] = useState(false)
+  const [paymentChoice, setPaymentChoice] = useState('advance')
   const [authValues, setAuthValues] = useState({ email: '', password: '', phone: '', otp: '' })
   const [bookingValues, setBookingValues] = useState({
     name: '',
@@ -177,6 +179,13 @@ function PackageDetails({ item, onClose }) {
     : 1
   const estimatedAmount = nightlyRate * Number(bookingValues.rooms || 1) * nightCount
   const payment = siteConfig.paymentDetails || {}
+  const advancePercentage = Math.min(100, Math.max(1, Number(payment.advancePercentage || 20)))
+  const payableAmount = paymentChoice === 'advance'
+    ? Math.round(estimatedAmount * advancePercentage / 100)
+    : estimatedAmount
+  const upiPaymentLink = payment.upiId
+    ? `upi://pay?pa=${encodeURIComponent(payment.upiId)}&pn=${encodeURIComponent(siteConfig.businessName)}&am=${encodeURIComponent(payableAmount.toFixed(2))}&cu=INR&tn=${encodeURIComponent(`${paymentChoice === 'advance' ? 'Advance' : 'Full'} booking - ${item.name}`)}`
+    : ''
 
   async function loginOrRegister(event) {
     event.preventDefault()
@@ -237,6 +246,7 @@ function PackageDetails({ item, onClose }) {
         customer_address: bookingValues.address || '',
         notes: bookingValues.notes.trim(),
         payment_reference: bookingValues.paymentReference.trim(),
+        payment_choice: paymentChoice,
         amount: estimatedAmount,
         nights: nightCount,
         status: 'pending',
@@ -470,13 +480,43 @@ function PackageDetails({ item, onClose }) {
                           </div>
                         </div>
                       )}
+                      {!roomCategories.length && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                          <div className="flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Estimated package bill</p>
+                              <p className="mt-1 text-sm text-stone-600">{item.duration}</p>
+                            </div>
+                            <p className="font-serif text-2xl font-bold text-maroon">₹{estimatedAmount.toLocaleString('en-IN')}</p>
+                          </div>
+                        </div>
+                      )}
+                      {payment.upiId && (
+                        <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                          <p className="text-sm font-bold text-green-900">Choose online payment</p>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <button type="button" onClick={() => setPaymentChoice('advance')} className={`rounded-xl border px-3 py-3 text-sm font-bold ${paymentChoice === 'advance' ? 'border-green-700 bg-green-700 text-white' : 'border-green-300 bg-white text-green-900'}`}>
+                              Pay {advancePercentage}% advance
+                            </button>
+                            <button type="button" onClick={() => setPaymentChoice('full')} className={`rounded-xl border px-3 py-3 text-sm font-bold ${paymentChoice === 'full' ? 'border-green-700 bg-green-700 text-white' : 'border-green-300 bg-white text-green-900'}`}>
+                              Pay full amount
+                            </button>
+                          </div>
+                          <a
+                            href={upiPaymentLink}
+                            className="mt-3 flex w-full items-center justify-center rounded-xl bg-green-700 px-4 py-3.5 font-bold text-white"
+                          >
+                            Pay ₹{payableAmount.toLocaleString('en-IN')} with UPI
+                          </a>
+                          {payment.qrImage && (
+                            <img src={publicImage(payment.qrImage)} alt="UPI payment QR code" className="mx-auto mt-3 h-44 w-44 rounded-xl border border-stone-200 object-contain bg-white p-2" />
+                          )}
+                        </div>
+                      )}
                       {payment.accountName && (
                         <p className="text-xs leading-5 text-stone-500">
                           Bank transfer: {payment.accountName}{payment.bankName ? ` · ${payment.bankName}` : ''}{payment.accountNumber ? ` · A/C ${payment.accountNumber}` : ''}{payment.ifsc ? ` · IFSC ${payment.ifsc}` : ''}
                         </p>
-                      )}
-                      {payment.qrImage && (
-                        <img src={publicImage(payment.qrImage)} alt="UPI payment QR code" className="mx-auto h-44 w-44 rounded-xl border border-stone-200 object-contain bg-white p-2" />
                       )}
                       <label className="block text-sm font-semibold text-stone-700">
                         UPI / bank transaction reference (optional)
@@ -506,10 +546,12 @@ function PackageDetails({ item, onClose }) {
                                 <button type="button" onClick={() => printBooking(booking)} className="rounded-lg border border-maroon px-2 py-1 text-xs font-bold text-maroon">Print</button>
                                 {payment.upiId && booking.status !== 'cancelled' && (
                                   <a
-                                    href={`upi://pay?pa=${encodeURIComponent(payment.upiId)}&pn=${encodeURIComponent(siteConfig.businessName)}&am=${encodeURIComponent(Number(booking.amount || 0).toFixed(2))}&cu=INR&tn=${encodeURIComponent(`Booking ${booking.id.slice(0, 8).toUpperCase()}`)}`}
+                                    href={`upi://pay?pa=${encodeURIComponent(payment.upiId)}&pn=${encodeURIComponent(siteConfig.businessName)}&am=${encodeURIComponent((booking.payment_choice === 'advance'
+                                      ? Math.round(Number(booking.amount || 0) * advancePercentage / 100)
+                                      : Number(booking.amount || 0)).toFixed(2))}&cu=INR&tn=${encodeURIComponent(`Booking ${booking.id.slice(0, 8).toUpperCase()}`)}`}
                                     className="rounded-lg bg-green-700 px-2 py-1 text-xs font-bold text-white"
                                   >
-                                    Pay ₹{Number(booking.amount || 0).toLocaleString('en-IN')}
+                                    Pay {booking.payment_choice === 'advance' ? `${advancePercentage}% advance · ₹${Math.round(Number(booking.amount || 0) * advancePercentage / 100).toLocaleString('en-IN')}` : `₹${Number(booking.amount || 0).toLocaleString('en-IN')}`}
                                   </a>
                                 )}
                               </div>

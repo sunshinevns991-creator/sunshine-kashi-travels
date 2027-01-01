@@ -65,6 +65,7 @@ function printBookingBill(booking) {
     <div class="row"><span>Total Amount</span><b>₹${Number(booking.amount || 0).toLocaleString('en-IN')}</b></div>
     <div class="row"><span>Received Amount</span><b>₹${Number(booking.paid_amount || 0).toLocaleString('en-IN')}</b></div>
     <div class="row"><span>Payment Status</span><b>${booking.payment_status || 'pending'}</b></div>
+    <div class="row"><span>Payment Choice</span><b>${booking.payment_choice === 'full' ? 'Full payment' : 'Advance payment'}</b></div>
     <div class="row"><span>Booking Status</span><b>${booking.status}</b></div>
     </div><button onclick="window.print()">Print / Save PDF</button></body></html>`
   const printWindow = window.open('', '_blank', 'width=900,height=700')
@@ -483,6 +484,7 @@ export default function Admin() {
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <TextField label="UPI ID" value={config.paymentDetails?.upiId} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), upiId: value })} placeholder="sunshine@upi" />
                     <TextField label="UPI QR image path" value={config.paymentDetails?.qrImage} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), qrImage: value })} placeholder="/images/upi-qr.jpg" />
+                    <TextField label="Advance payment percentage" value={config.paymentDetails?.advancePercentage ?? 20} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), advancePercentage: Math.min(100, Math.max(1, Number(value.replace(/\D/g, '')) || 20)) })} type="number" />
                     <TextField label="Bank account holder name" value={config.paymentDetails?.accountName} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), accountName: value })} />
                     <TextField label="Bank name" value={config.paymentDetails?.bankName} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), bankName: value })} />
                     <TextField label="Account number" value={config.paymentDetails?.accountNumber} onChange={(value) => updateConfig('paymentDetails', { ...(config.paymentDetails || {}), accountNumber: value })} />
@@ -544,6 +546,7 @@ export default function Admin() {
                               <p className="text-sm text-stone-600">Room type: {booking.room_category || '-'} · Rooms: {booking.rooms || 1} · Guests: {booking.guests} · Check-in: {booking.travel_date} · Check-out: {booking.end_date || '-'} · Nights: {booking.nights || 1}</p>
                               <p className="text-sm text-stone-600">Total: ₹{Number(booking.amount || 0).toLocaleString('en-IN')} · Received: ₹{Number(booking.paid_amount || 0).toLocaleString('en-IN')} · Receipt: {booking.receipt_number || '-'}</p>
                               {booking.payment_reference && <p className="text-sm text-stone-600">Payment reference / UTR: {booking.payment_reference}</p>}
+                              <p className="text-sm text-stone-600">Payment choice: {booking.payment_choice === 'full' ? 'Full payment' : 'Advance payment'}</p>
                               {booking.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">Note: {booking.notes}</p>}
                               <p className={`mt-2 text-sm font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>Status: {booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Pending confirmation'}</p>
                               <p className="mt-1 text-sm font-bold text-blue-800">Payment: {booking.payment_status || 'pending'}</p>
