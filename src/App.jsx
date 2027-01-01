@@ -70,6 +70,7 @@ function printBooking(booking) {
     <div class="row"><span>Room Category</span><b>${booking.room_category || '-'}</b></div>
     <div class="row"><span>Check-in / Travel Date</span><b>${booking.travel_date || ''}</b></div>
     <div class="row"><span>Check-out</span><b>${booking.end_date || '-'}</b></div>
+    <div class="row"><span>Nights</span><b>${booking.nights || 1}</b></div>
     <div class="row"><span>Rooms / Guests</span><b>${booking.rooms || 1} / ${booking.guests || 1}</b></div>
     <div class="row"><span>Amount</span><b>₹${Number(booking.amount || 0).toLocaleString('en-IN')}</b></div>
     <div class="row"><span>Payment Status</span><b>${booking.payment_status || 'pending'}</b></div>
@@ -161,6 +162,7 @@ function PackageDetails({ item, onClose }) {
     guests: '1',
     address: '',
     notes: '',
+    paymentReference: '',
   })
   const [userSession, setUserSession] = useState(null)
   const [myBookings, setMyBookings] = useState([])
@@ -168,6 +170,13 @@ function PackageDetails({ item, onClose }) {
   const [bookingError, setBookingError] = useState('')
   const [bookingBusy, setBookingBusy] = useState(false)
   const bookingsEnabled = isBookingReady(siteConfig)
+  const selectedRoom = roomCategories.find((room) => room.name === bookingValues.roomCategory)
+  const nightlyRate = Number(String(selectedRoom?.rate || item.price).replace(/[^\d.]/g, '')) || 0
+  const nightCount = bookingValues.date && bookingValues.endDate
+    ? Math.max(1, Math.round((new Date(`${bookingValues.endDate}T12:00:00`) - new Date(`${bookingValues.date}T12:00:00`)) / 86400000))
+    : 1
+  const estimatedAmount = nightlyRate * Number(bookingValues.rooms || 1) * nightCount
+  const payment = siteConfig.paymentDetails || {}
 
   async function loginOrRegister(event) {
     event.preventDefault()
@@ -214,9 +223,6 @@ function PackageDetails({ item, onClose }) {
     setBookingError('')
     setBookingMessage('')
     try {
-      const selectedRoom = roomCategories.find((room) => room.name === bookingValues.roomCategory)
-      const roomRate = Number(String(selectedRoom?.rate || item.price).replace(/[^\d.]/g, '')) || 0
-      const amount = roomRate * Number(bookingValues.rooms || 1)
       const [created] = await createBooking(siteConfig, userSession.access_token, {
         user_id: userSession.user.id,
         package_name: item.name,
@@ -230,7 +236,9 @@ function PackageDetails({ item, onClose }) {
         guests: Number(bookingValues.guests),
         customer_address: bookingValues.address || '',
         notes: bookingValues.notes.trim(),
-        amount,
+        payment_reference: bookingValues.paymentReference.trim(),
+        amount: estimatedAmount,
+        nights: nightCount,
         status: 'pending',
       })
       setMyBookings((current) => [created, ...current])
@@ -301,13 +309,19 @@ function PackageDetails({ item, onClose }) {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {roomCategories.map((room, index) => (
                   <article key={`${room.name}-${index}`} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-                    {room.image && <img src={publicImage(room.image)} alt={`${room.name} room`} className="h-36 w-full object-cover" />}
+                    {(() => {
+                      const roomImages = room.images?.length ? room.images : room.image ? [room.image] : []
+                      return roomImages.length > 0
+                        ? <img src={publicImage(roomImages[0])} alt={`${room.name} room`} className="h-36 w-full object-cover" />
+                        : null
+                    })()}
                     <div className="p-4">
                       <div className="flex items-start justify-between gap-2">
                         <h4 className="font-bold text-maroon">{room.name}</h4>
                         <span className="shrink-0 rounded-lg bg-amber-100 px-2 py-1 text-sm font-bold text-maroon">{room.rate}</span>
                       </div>
                       {room.occupancy && <p className="mt-2 text-sm text-stone-600">{room.occupancy}</p>}
+                      {room.inventory !== undefined && room.inventory !== '' && <p className="mt-1 text-xs font-bold text-green-700">{room.inventory} rooms available</p>}
                       {room.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-stone-600">{room.description}</p>}
                     </div>
                   </article>
@@ -419,7 +433,7 @@ function PackageDetails({ item, onClose }) {
                         <div className="grid gap-3 sm:grid-cols-3">
                           <label className="block text-sm font-semibold text-stone-700">
                             Check-out
-                            <input type="date" min={bookingValues.date || today} value={bookingValues.endDate} onChange={(event) => setBookingValues((current) => ({ ...current, endDate: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                            <input required type="date" min={bookingValues.date || today} value={bookingValues.endDate} onChange={(event) => setBookingValues((current) => ({ ...current, endDate: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                           </label>
                           <label className="block text-sm font-semibold text-stone-700">
                             Number of rooms
@@ -445,6 +459,34 @@ function PackageDetails({ item, onClose }) {
                         Special requests (optional)
                         <textarea rows="2" value={bookingValues.notes} onChange={(event) => setBookingValues((current) => ({ ...current, notes: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                       </label>
+                      {roomCategories.length > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                          <div className="flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Estimated stay bill</p>
+                              <p className="mt-1 text-sm text-stone-600">{nightCount} night(s) × {bookingValues.rooms} room(s) × {selectedRoom?.rate || item.price}</p>
+                            </div>
+                            <p className="font-serif text-2xl font-bold text-maroon">₹{estimatedAmount.toLocaleString('en-IN')}</p>
+                          </div>
+                        </div>
+                      )}
+                      {payment.accountName && (
+                        <p className="text-xs leading-5 text-stone-500">
+                          Bank transfer: {payment.accountName}{payment.bankName ? ` · ${payment.bankName}` : ''}{payment.accountNumber ? ` · A/C ${payment.accountNumber}` : ''}{payment.ifsc ? ` · IFSC ${payment.ifsc}` : ''}
+                        </p>
+                      )}
+                      {payment.qrImage && (
+                        <img src={publicImage(payment.qrImage)} alt="UPI payment QR code" className="mx-auto h-44 w-44 rounded-xl border border-stone-200 object-contain bg-white p-2" />
+                      )}
+                      <label className="block text-sm font-semibold text-stone-700">
+                        UPI / bank transaction reference (optional)
+                        <input
+                          value={bookingValues.paymentReference}
+                          onChange={(event) => setBookingValues((current) => ({ ...current, paymentReference: event.target.value }))}
+                          placeholder="UTR or payment reference"
+                          className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal"
+                        />
+                      </label>
                       <button disabled={bookingBusy} className="w-full rounded-xl bg-amber-500 px-4 py-3.5 font-extrabold text-maroon disabled:opacity-50">
                         {bookingBusy ? 'Sending booking request…' : 'Submit booking request'}
                       </button>
@@ -462,6 +504,14 @@ function PackageDetails({ item, onClose }) {
                               <div className="flex items-center gap-2">
                                 <span className={`font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>{booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Confirmation pending'}</span>
                                 <button type="button" onClick={() => printBooking(booking)} className="rounded-lg border border-maroon px-2 py-1 text-xs font-bold text-maroon">Print</button>
+                                {payment.upiId && booking.status !== 'cancelled' && (
+                                  <a
+                                    href={`upi://pay?pa=${encodeURIComponent(payment.upiId)}&pn=${encodeURIComponent(siteConfig.businessName)}&am=${encodeURIComponent(Number(booking.amount || 0).toFixed(2))}&cu=INR&tn=${encodeURIComponent(`Booking ${booking.id.slice(0, 8).toUpperCase()}`)}`}
+                                    className="rounded-lg bg-green-700 px-2 py-1 text-xs font-bold text-white"
+                                  >
+                                    Pay ₹{Number(booking.amount || 0).toLocaleString('en-IN')}
+                                  </a>
+                                )}
                               </div>
                             </li>
                           ))}

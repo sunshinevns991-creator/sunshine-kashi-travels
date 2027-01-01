@@ -47,6 +47,7 @@ create table if not exists public.bookings (
 );
 
 alter table public.bookings add column if not exists end_date date;
+alter table public.bookings add column if not exists nights integer not null default 1;
 alter table public.bookings add column if not exists room_category text not null default '';
 alter table public.bookings add column if not exists rooms integer not null default 1;
 alter table public.bookings add column if not exists amount numeric(12,2) not null default 0;

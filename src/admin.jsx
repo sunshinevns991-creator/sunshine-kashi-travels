@@ -60,6 +60,7 @@ function printBookingBill(booking) {
     <div class="row"><span>Mobile</span><b>${booking.phone || ''}</b></div>
     <div class="row"><span>Package / Room</span><b>${booking.package_name || ''} / ${booking.room_category || '-'}</b></div>
     <div class="row"><span>Travel / Stay</span><b>${booking.travel_date || ''} to ${booking.end_date || '-'}</b></div>
+    <div class="row"><span>Nights</span><b>${booking.nights || 1}</b></div>
     <div class="row"><span>Rooms / Guests</span><b>${booking.rooms || 1} / ${booking.guests || 1}</b></div>
     <div class="row"><span>Total Amount</span><b>₹${Number(booking.amount || 0).toLocaleString('en-IN')}</b></div>
     <div class="row"><span>Received Amount</span><b>₹${Number(booking.paid_amount || 0).toLocaleString('en-IN')}</b></div>
@@ -203,6 +204,33 @@ export default function Admin() {
       delete remaining[path]
       return remaining
     })
+  }
+
+  function chooseRoomPhotos(packageIndex, roomIndex, files) {
+    const item = config.packages[packageIndex]
+    const room = (item.roomCategories || [])[roomIndex]
+    if (!room) return
+    const currentImages = room.images?.length ? room.images : room.image ? [room.image] : []
+    const selectedFiles = Array.from(files)
+    if (selectedFiles.some((file) => !file.type.startsWith('image/') || file.size > 1_500_000)) {
+      setError('Each room photo must be an image smaller than 1.5 MB.')
+      return
+    }
+    const newPaths = selectedFiles.map((file, fileIndex) => {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `public/images/${Date.now()}-${packageIndex}-${roomIndex}-${fileIndex}-${Math.random().toString(36).slice(2, 8)}.${extension}`
+      setUploads((current) => ({ ...current, [path]: file }))
+      setPreviews((current) => ({ ...current, [path]: URL.createObjectURL(file) }))
+      return `/${path.replace(/^public\//, '')}`
+    })
+    updateRoomCategory(packageIndex, roomIndex, 'images', [...currentImages, ...newPaths])
+    setError('')
+  }
+
+  function removeRoomPhoto(packageIndex, roomIndex, path) {
+    const room = (config.packages[packageIndex].roomCategories || [])[roomIndex]
+    const images = room.images?.length ? room.images : room.image ? [room.image] : []
+    updateRoomCategory(packageIndex, roomIndex, 'images', images.filter((image) => image !== path))
   }
 
   async function connect(event) {
@@ -354,6 +382,7 @@ export default function Admin() {
     setBookingMessage('')
     try {
       const receiptNumber = booking.receipt_number || `SKT-${String(booking.id).slice(0, 8).toUpperCase()}`
+      const paymentReference = prompt('Enter UPI/bank UTR or transaction reference', booking.payment_reference || '') || booking.payment_reference || ''
       const paidAmount = status === 'paid'
         ? Number(booking.amount || 0)
         : status === 'part_paid'
@@ -364,6 +393,7 @@ export default function Admin() {
         payment_status: status,
         paid_amount: paidAmount,
         receipt_number: receiptNumber,
+        payment_reference: paymentReference,
       })
       if (!updated.length) throw new Error('Payment status save nahi hua.')
       setBookingRows((current) => current.map((row) => row.id === booking.id ? updated[0] : row))
@@ -511,8 +541,9 @@ export default function Admin() {
                               <h3 className="font-bold text-maroon">{booking.package_name} · {booking.package_price}</h3>
                               <p className="mt-1 text-sm text-stone-700">{booking.customer_name} · {booking.phone}</p>
                               {booking.customer_address && <p className="text-sm text-stone-600">Address: {booking.customer_address}</p>}
-                              <p className="text-sm text-stone-600">Room type: {booking.room_category || '-'} · Rooms: {booking.rooms || 1} · Guests: {booking.guests} · Check-in: {booking.travel_date} · Check-out: {booking.end_date || '-'}</p>
+                              <p className="text-sm text-stone-600">Room type: {booking.room_category || '-'} · Rooms: {booking.rooms || 1} · Guests: {booking.guests} · Check-in: {booking.travel_date} · Check-out: {booking.end_date || '-'} · Nights: {booking.nights || 1}</p>
                               <p className="text-sm text-stone-600">Total: ₹{Number(booking.amount || 0).toLocaleString('en-IN')} · Received: ₹{Number(booking.paid_amount || 0).toLocaleString('en-IN')} · Receipt: {booking.receipt_number || '-'}</p>
+                              {booking.payment_reference && <p className="text-sm text-stone-600">Payment reference / UTR: {booking.payment_reference}</p>}
                               {booking.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">Note: {booking.notes}</p>}
                               <p className={`mt-2 text-sm font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>Status: {booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Pending confirmation'}</p>
                               <p className="mt-1 text-sm font-bold text-blue-800">Payment: {booking.payment_status || 'pending'}</p>
@@ -623,7 +654,7 @@ export default function Admin() {
                             type="button"
                             onClick={() => updatePackage(index, 'roomCategories', [
                               ...(item.roomCategories || []),
-                              { name: '', rate: '', occupancy: '', description: '', image: '' },
+                              { name: '', rate: '', occupancy: '', description: '', inventory: '', image: '', images: [] },
                             ])}
                             className="rounded-xl border border-maroon px-3 py-2 text-sm font-bold text-maroon"
                           >+ Room category</button>
@@ -643,7 +674,8 @@ export default function Admin() {
                                 <TextField label="Room type name" value={room.name} onChange={(value) => updateRoomCategory(index, roomIndex, 'name', value)} placeholder="Deluxe Room" />
                                 <TextField label="Rate per room / night" value={room.rate} onChange={(value) => updateRoomCategory(index, roomIndex, 'rate', value)} placeholder="₹2,999" />
                                 <TextField label="Occupancy / beds" value={room.occupancy} onChange={(value) => updateRoomCategory(index, roomIndex, 'occupancy', value)} placeholder="2 adults + 1 child" />
-                                <TextField label="Room photo path" value={room.image} onChange={(value) => updateRoomCategory(index, roomIndex, 'image', value)} placeholder="/images/room.jpg" />
+                                <TextField label="Number of rooms available" value={room.inventory} onChange={(value) => updateRoomCategory(index, roomIndex, 'inventory', value.replace(/\D/g, ''))} type="number" placeholder="10" />
+                                <TextField label="Room photo path" value={room.images?.[0] || room.image} onChange={(value) => updateRoomCategory(index, roomIndex, 'image', value)} placeholder="/images/room.jpg" />
                                 <div className="sm:col-span-2">
                                   <label className="block">
                                     <span className="text-sm font-semibold text-stone-700">Full room description</span>
@@ -655,6 +687,36 @@ export default function Admin() {
                                       className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                                     />
                                   </label>
+                                </div>
+                                <div className="sm:col-span-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-sm font-semibold text-stone-700">Photos for this room type</p>
+                                    <label className="inline-flex cursor-pointer items-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-maroon">
+                                      + Choose room photos
+                                      <input
+                                        className="sr-only"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        multiple
+                                        onChange={(event) => {
+                                          if (event.target.files?.length) chooseRoomPhotos(index, roomIndex, event.target.files)
+                                          event.target.value = ''
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {(room.images?.length ? room.images : room.image ? [room.image] : []).map((path, photoIndex) => (
+                                      <div key={`${path}-${photoIndex}`} className="relative overflow-hidden rounded-xl border border-stone-200">
+                                        <img src={previews[path] || publicImage(path)} alt={`${room.name} photo ${photoIndex + 1}`} className="h-28 w-full object-cover" />
+                                        <button
+                                          type="button"
+                                          onClick={() => removeRoomPhoto(index, roomIndex, path)}
+                                          className="absolute right-1 top-1 rounded-full bg-white/95 px-2 py-1 text-xs font-bold text-red-700 shadow"
+                                        >Remove</button>
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
                             </div>
