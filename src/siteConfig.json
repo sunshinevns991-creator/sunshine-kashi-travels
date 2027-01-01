@@ -68,7 +68,27 @@
           "description": "",
           "inventory": "5",
           "image": "",
-          "images": []
+          "images": [
+            "/images/1798799604345-0-0-0-tnkr1g.jpg",
+            "/images/1798799604346-0-0-1-q5mkpx.jpg",
+            "/images/1798799616298-0-0-0-1361ld.jpg",
+            "/images/1798799616298-0-0-1-s6bbc0.jpg"
+          ]
+        },
+        {
+          "name": "Super Deluxe room",
+          "rate": "3999",
+          "occupancy": "2 adult 1 child ",
+          "description": "",
+          "inventory": "4",
+          "image": "",
+          "images": [
+            "/images/1798799727990-0-1-0-m1t78x.jpg",
+            "/images/1798799727990-0-1-1-hilxp9.jpg",
+            "/images/1798799727990-0-1-2-fyyl1p.jpg",
+            "/images/1798799727990-0-1-3-3m2boc.jpg",
+            "/images/1798799727991-0-1-4-un0g0a.jpg"
+          ]
         }
       ]
     },
