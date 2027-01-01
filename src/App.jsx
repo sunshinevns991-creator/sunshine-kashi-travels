@@ -19,8 +19,10 @@ import {
   createBooking,
   getBookings,
   isBookingReady,
+  sendPhoneOtp,
   signInUser,
   signUpCustomer,
+  verifyPhoneOtp,
 } from './bookingApi'
 
 const WHATSAPP_NUMBER = siteConfig.whatsappNumber
@@ -53,6 +55,31 @@ function youtubeEmbedUrl(value) {
 
 function whatsappLink(message = siteConfig.whatsappDefaultMessage) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+function printBooking(booking) {
+  const payment = siteConfig.paymentDetails || {}
+  const html = `
+    <html><head><title>Sunshine Kashi Travels Booking Voucher</title>
+    <style>body{font-family:Arial,sans-serif;color:#222;margin:40px}h1{color:#7a2020}.card{border:1px solid #ddd;border-radius:12px;padding:20px}.row{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0}.status{font-weight:bold;color:${booking.status === 'confirmed' ? '#166534' : '#a16207'}}@media print{button{display:none}}</style></head>
+    <body><h1>Sunshine Kashi Travels</h1><p>Booking Voucher / Invoice</p><div class="card">
+    <div class="row"><span>Booking ID</span><b>${String(booking.id).slice(0, 8).toUpperCase()}</b></div>
+    <div class="row"><span>Customer</span><b>${booking.customer_name || ''}</b></div>
+    <div class="row"><span>Mobile</span><b>${booking.phone || ''}</b></div>
+    <div class="row"><span>Package</span><b>${booking.package_name || ''}</b></div>
+    <div class="row"><span>Room Category</span><b>${booking.room_category || '-'}</b></div>
+    <div class="row"><span>Check-in / Travel Date</span><b>${booking.travel_date || ''}</b></div>
+    <div class="row"><span>Check-out</span><b>${booking.end_date || '-'}</b></div>
+    <div class="row"><span>Rooms / Guests</span><b>${booking.rooms || 1} / ${booking.guests || 1}</b></div>
+    <div class="row"><span>Amount</span><b>₹${Number(booking.amount || 0).toLocaleString('en-IN')}</b></div>
+    <div class="row"><span>Payment Status</span><b>${booking.payment_status || 'pending'}</b></div>
+    <div class="row"><span>Booking Status</span><b class="status">${booking.status}</b></div>
+    </div><p>UPI: ${payment.upiId || '-'} · Bank: ${payment.bankName || '-'} · A/C: ${payment.accountNumber || '-'} · IFSC: ${payment.ifsc || '-'}</p>
+    <button onclick="window.print()">Print / Save PDF</button></body></html>`
+  const printWindow = window.open('', '_blank', 'width=900,height=700')
+  if (!printWindow) return
+  printWindow.document.write(html)
+  printWindow.document.close()
 }
 
 function PackageGallery({ item }) {
@@ -119,14 +146,20 @@ function PackageGallery({ item }) {
 
 function PackageDetails({ item, onClose }) {
   const amenities = item.amenities || []
+  const roomCategories = item.roomCategories || []
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const [authMode, setAuthMode] = useState('signin')
-  const [authValues, setAuthValues] = useState({ email: '', password: '' })
+  const [otpSent, setOtpSent] = useState(false)
+  const [authValues, setAuthValues] = useState({ email: '', password: '', phone: '', otp: '' })
   const [bookingValues, setBookingValues] = useState({
     name: '',
     phone: '',
     date: '',
+    endDate: '',
+    roomCategory: roomCategories[0]?.name || '',
+    rooms: '1',
     guests: '1',
+    address: '',
     notes: '',
   })
   const [userSession, setUserSession] = useState(null)
@@ -142,9 +175,20 @@ function PackageDetails({ item, onClose }) {
     setBookingError('')
     setBookingMessage('')
     try {
-      const result = authMode === 'signup'
-        ? await signUpCustomer(siteConfig, authValues.email, authValues.password)
-        : await signInUser(siteConfig, authValues.email, authValues.password)
+      let result
+      if (authMode === 'phone') {
+        if (!otpSent) {
+          await sendPhoneOtp(siteConfig, authValues.phone)
+          setOtpSent(true)
+          setBookingMessage('Mobile number par OTP bhej diya gaya hai.')
+          return
+        }
+        result = await verifyPhoneOtp(siteConfig, authValues.phone, authValues.otp)
+      } else {
+        result = authMode === 'signup'
+          ? await signUpCustomer(siteConfig, authValues.email, authValues.password)
+          : await signInUser(siteConfig, authValues.email, authValues.password)
+      }
       if (result.access_token) {
         setUserSession(result)
         setBookingMessage('Login ho gaya. Ab booking ki jaankari bharein.')
@@ -170,15 +214,23 @@ function PackageDetails({ item, onClose }) {
     setBookingError('')
     setBookingMessage('')
     try {
+      const selectedRoom = roomCategories.find((room) => room.name === bookingValues.roomCategory)
+      const roomRate = Number(String(selectedRoom?.rate || item.price).replace(/[^\d.]/g, '')) || 0
+      const amount = roomRate * Number(bookingValues.rooms || 1)
       const [created] = await createBooking(siteConfig, userSession.access_token, {
         user_id: userSession.user.id,
         package_name: item.name,
-        package_price: item.price,
+        package_price: selectedRoom?.rate || item.price,
         customer_name: bookingValues.name.trim(),
         phone: bookingValues.phone.trim(),
         travel_date: bookingValues.date,
+        end_date: bookingValues.endDate || null,
+        room_category: bookingValues.roomCategory,
+        rooms: Number(bookingValues.rooms),
         guests: Number(bookingValues.guests),
+        customer_address: bookingValues.address || '',
         notes: bookingValues.notes.trim(),
+        amount,
         status: 'pending',
       })
       setMyBookings((current) => [created, ...current])
@@ -243,6 +295,27 @@ function PackageDetails({ item, onClose }) {
             </div>
           )}
 
+          {roomCategories.length > 0 && (
+            <div className="mt-5">
+              <h3 className="font-serif text-xl font-bold text-maroon">Room categories aur rates</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {roomCategories.map((room, index) => (
+                  <article key={`${room.name}-${index}`} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                    {room.image && <img src={publicImage(room.image)} alt={`${room.name} room`} className="h-36 w-full object-cover" />}
+                    <div className="p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-bold text-maroon">{room.name}</h4>
+                        <span className="shrink-0 rounded-lg bg-amber-100 px-2 py-1 text-sm font-bold text-maroon">{room.rate}</span>
+                      </div>
+                      {room.occupancy && <p className="mt-2 text-sm text-stone-600">{room.occupancy}</p>}
+                      {room.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-stone-600">{room.description}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+
           {amenities.length > 0 && (
             <div className="mt-5">
               <h3 className="font-serif text-xl font-bold text-maroon">Hotel ki suvidhaen</h3>
@@ -280,17 +353,35 @@ function PackageDetails({ item, onClose }) {
                     <div className="flex rounded-xl bg-stone-100 p-1">
                       <button type="button" onClick={() => setAuthMode('signin')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'signin' ? 'bg-white text-maroon shadow-sm' : 'text-stone-600'}`}>Login</button>
                       <button type="button" onClick={() => setAuthMode('signup')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'signup' ? 'bg-white text-maroon shadow-sm' : 'text-stone-600'}`}>Naya account</button>
+                      <button type="button" onClick={() => { setAuthMode('phone'); setOtpSent(false) }} className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold ${authMode === 'phone' ? 'bg-white text-maroon shadow-sm' : 'text-stone-600'}`}>OTP</button>
                     </div>
-                    <label className="block text-sm font-semibold text-stone-700">
-                      Email
-                      <input required type="email" autoComplete="email" value={authValues.email} onChange={(event) => setAuthValues((current) => ({ ...current, email: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
-                    </label>
-                    <label className="block text-sm font-semibold text-stone-700">
-                      Password (kam se kam 6 characters)
-                      <input required minLength="6" type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} value={authValues.password} onChange={(event) => setAuthValues((current) => ({ ...current, password: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
-                    </label>
+                    {authMode === 'phone' ? (
+                      <>
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Mobile number (+country code ke saath)
+                          <input required type="tel" autoComplete="tel" value={authValues.phone} onChange={(event) => setAuthValues((current) => ({ ...current, phone: event.target.value }))} placeholder="+919876543210" className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                        {otpSent && (
+                          <label className="block text-sm font-semibold text-stone-700">
+                            OTP code
+                            <input required inputMode="numeric" maxLength="6" value={authValues.otp} onChange={(event) => setAuthValues((current) => ({ ...current, otp: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                          </label>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Email
+                          <input required type="email" autoComplete="email" value={authValues.email} onChange={(event) => setAuthValues((current) => ({ ...current, email: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Password (kam se kam 6 characters)
+                          <input required minLength="6" type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} value={authValues.password} onChange={(event) => setAuthValues((current) => ({ ...current, password: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                      </>
+                    )}
                     <button disabled={bookingBusy} className="w-full rounded-xl bg-maroon px-4 py-3 font-bold text-white disabled:opacity-50">
-                      {bookingBusy ? 'Rukiye…' : authMode === 'signup' ? 'Account banayein' : 'Login karke booking karein'}
+                      {bookingBusy ? 'Rukiye…' : authMode === 'phone' ? otpSent ? 'OTP verify karein' : 'OTP bhejein' : authMode === 'signup' ? 'Account banayein' : 'Login karke booking karein'}
                     </button>
                   </form>
                 ) : (
@@ -304,19 +395,51 @@ function PackageDetails({ item, onClose }) {
                         Aapka naam
                         <input required autoComplete="name" value={bookingValues.name} onChange={(event) => setBookingValues((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                       </label>
+                      {roomCategories.length > 0 && (
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Room category
+                          <select required value={bookingValues.roomCategory} onChange={(event) => setBookingValues((current) => ({ ...current, roomCategory: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal">
+                            {roomCategories.map((room, index) => (
+                              <option key={`${room.name}-${index}`} value={room.name}>{room.name} - {room.rate}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm font-semibold text-stone-700">
                           Mobile number
                           <input required type="tel" autoComplete="tel" value={bookingValues.phone} onChange={(event) => setBookingValues((current) => ({ ...current, phone: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                         </label>
                         <label className="block text-sm font-semibold text-stone-700">
-                          Yatra ki tareekh
+                          Check-in / Yatra ki tareekh
                           <input required type="date" min={today} value={bookingValues.date} onChange={(event) => setBookingValues((current) => ({ ...current, date: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                         </label>
                       </div>
+                      {roomCategories.length > 0 && (
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <label className="block text-sm font-semibold text-stone-700">
+                            Check-out
+                            <input type="date" min={bookingValues.date || today} value={bookingValues.endDate} onChange={(event) => setBookingValues((current) => ({ ...current, endDate: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                          </label>
+                          <label className="block text-sm font-semibold text-stone-700">
+                            Kitne room
+                            <input required type="number" min="1" max="20" value={bookingValues.rooms} onChange={(event) => setBookingValues((current) => ({ ...current, rooms: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                          </label>
+                          <label className="block text-sm font-semibold text-stone-700">
+                            Kitne yatri
+                            <input required type="number" min="1" max="30" value={bookingValues.guests} onChange={(event) => setBookingValues((current) => ({ ...current, guests: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                          </label>
+                        </div>
+                      )}
+                      {roomCategories.length === 0 && (
+                        <label className="block text-sm font-semibold text-stone-700">
+                          Kitne yatri
+                          <input required type="number" min="1" max="30" value={bookingValues.guests} onChange={(event) => setBookingValues((current) => ({ ...current, guests: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        </label>
+                      )}
                       <label className="block text-sm font-semibold text-stone-700">
-                        Kitne yatri
-                        <input required type="number" min="1" max="30" value={bookingValues.guests} onChange={(event) => setBookingValues((current) => ({ ...current, guests: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
+                        Customer ka address
+                        <textarea rows="2" value={bookingValues.address} onChange={(event) => setBookingValues((current) => ({ ...current, address: event.target.value }))} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 font-normal" />
                       </label>
                       <label className="block text-sm font-semibold text-stone-700">
                         Extra request (optional)
@@ -332,8 +455,14 @@ function PackageDetails({ item, onClose }) {
                         <ul className="mt-2 space-y-2">
                           {myBookings.map((booking) => (
                             <li key={booking.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-stone-50 p-3 text-sm">
-                              <span>{booking.package_name} · {booking.travel_date}</span>
-                              <span className={`font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>{booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Confirmation pending'}</span>
+                              <div>
+                                <span>{booking.package_name} · {booking.travel_date}</span>
+                                {booking.room_category && <span className="block text-xs text-stone-500">{booking.room_category} · ₹{Number(booking.amount || 0).toLocaleString('en-IN')}</span>}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className={`font-bold ${booking.status === 'confirmed' ? 'text-green-700' : booking.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>{booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'cancelled' ? 'Cancelled' : 'Confirmation pending'}</span>
+                                <button type="button" onClick={() => printBooking(booking)} className="rounded-lg border border-maroon px-2 py-1 text-xs font-bold text-maroon">Print</button>
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -691,7 +820,7 @@ function App() {
           </div>
         </div>
         <div className="border-t border-white/10 py-5 text-center text-xs text-white/40">
-          © {new Date().getFullYear()} {siteConfig.businessName}. All rights reserved.
+          © 2027 {siteConfig.businessName}. All rights reserved.
         </div>
       </footer>
     </div>

@@ -7,6 +7,14 @@
   "youtubeUrl": "",
   "bookingBackendUrl": "",
   "bookingAnonKey": "",
+  "paymentDetails": {
+    "upiId": "",
+    "qrImage": "",
+    "accountName": "",
+    "bankName": "",
+    "accountNumber": "",
+    "ifsc": ""
+  },
   "heroTitleLine1": "Where every path",
   "heroTitleHighlight": "divinity.",
   "heroSubtitle": "Thoughtfully crafted journeys to Kashi, Ayodhya and Prayagraj - with warm hospitality, local wisdom and complete peace of mind.",

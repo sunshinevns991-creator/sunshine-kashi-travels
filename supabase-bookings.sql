@@ -46,6 +46,16 @@ create table if not exists public.bookings (
   created_at timestamptz not null default now()
 );
 
+alter table public.bookings add column if not exists end_date date;
+alter table public.bookings add column if not exists room_category text not null default '';
+alter table public.bookings add column if not exists rooms integer not null default 1;
+alter table public.bookings add column if not exists amount numeric(12,2) not null default 0;
+alter table public.bookings add column if not exists payment_status text not null default 'pending'
+  check (payment_status in ('pending', 'paid', 'part_paid', 'refunded'));
+alter table public.bookings add column if not exists payment_reference text not null default '';
+alter table public.bookings add column if not exists paid_amount numeric(12,2) not null default 0;
+alter table public.bookings add column if not exists receipt_number text not null default '';
+alter table public.bookings add column if not exists customer_address text not null default '';
 alter table public.bookings enable row level security;
 
 drop policy if exists "Customers can create pending bookings" on public.bookings;

@@ -41,6 +41,26 @@ export async function signInUser(config, email, password) {
   return readResponse(response)
 }
 
+export async function sendPhoneOtp(config, phone) {
+  const normalized = phone.replace(/\s+/g, '')
+  const response = await fetch(`${apiBase(config)}/auth/v1/otp`, {
+    method: 'POST',
+    headers: apiHeaders(config),
+    body: JSON.stringify({ phone: normalized }),
+  })
+  return readResponse(response)
+}
+
+export async function verifyPhoneOtp(config, phone, token) {
+  const normalized = phone.replace(/\s+/g, '')
+  const response = await fetch(`${apiBase(config)}/auth/v1/verify`, {
+    method: 'POST',
+    headers: apiHeaders(config),
+    body: JSON.stringify({ phone: normalized, token, type: 'sms' }),
+  })
+  return readResponse(response)
+}
+
 export async function createBooking(config, accessToken, booking) {
   const response = await fetch(`${apiBase(config)}/rest/v1/bookings`, {
     method: 'POST',
@@ -65,7 +85,10 @@ export async function getBookings(config, accessToken, ownUserId) {
   return readResponse(response)
 }
 
-export async function updateBooking(config, accessToken, bookingId, status) {
+export async function updateBooking(config, accessToken, bookingId, statusOrPatch) {
+  const patch = typeof statusOrPatch === 'string'
+    ? { status: statusOrPatch }
+    : statusOrPatch
   const response = await fetch(
     `${apiBase(config)}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}`,
     {
@@ -74,7 +97,7 @@ export async function updateBooking(config, accessToken, bookingId, status) {
         ...apiHeaders(config, accessToken),
         Prefer: 'return=representation',
       },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(patch),
     },
   )
   return readResponse(response)

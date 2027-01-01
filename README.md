@@ -26,6 +26,14 @@ Online booking requests are stored in Supabase. Customers create an account, cho
 
 The project URL and anon/publishable key are public website configuration. Never enter a Supabase service-role key, bank details or UPI credentials in the editor. A confirmed request is not a payment; contact the customer separately until a secure payment provider is integrated.
 
+## Hotel rooms and booking management
+
+- Package editing supports unlimited package photos and separate room categories with name, rate, occupancy and room description.
+- Customers can book by check-in/check-out date, room type, room count and guest count.
+- Login supports email/password or mobile OTP. Mobile OTP requires a Supabase SMS provider configured in the Supabase dashboard.
+- The admin booking inbox can confirm/cancel requests, mark payments received, enter partial payment, and print a booking invoice/receipt.
+- Bank account and UPI fields can be maintained in the admin editor. Do not enter private gateway keys or secrets in this static website.
+
 ## Android app builds
 
 The Android WebView app project is in `android/`. It opens the live website and sends external links such as WhatsApp to their apps.
