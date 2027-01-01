@@ -59,6 +59,17 @@
         "Deluxe and premium room options",
         "Flexible check-in (subject to availability)",
         "Professional guest support"
+      ],
+      "roomCategories": [
+        {
+          "name": "Deluxe room",
+          "rate": "3499",
+          "occupancy": "2 adult 1 child ",
+          "description": "",
+          "inventory": "5",
+          "image": "",
+          "images": []
+        }
       ]
     },
     {
